@@ -95,4 +95,10 @@ def load_hks_parent(record):
     fingerprint.update(np.asarray(mesh.f, dtype="<i8").tobytes())
     metadata = dict(record, mesh_n_vertices=len(mesh.v), mesh_n_faces=len(mesh.f),
                     mesh_geometry_sha256=fingerprint.hexdigest(), coordinate_units="source_mesh_units")
+    if record.get('mesh_repair'):
+        if metadata['mesh_geometry_sha256'] != record['mesh_repair']['repaired_geometry_sha256']:
+            raise ValueError('Corrected parent mesh no longer matches its repair audit')
+        vertices_hash = hashlib.sha256(np.asarray(mesh.v, dtype='<f8').tobytes()).hexdigest()
+        if vertices_hash != record['mesh_repair']['vertex_coordinates_sha256']:
+            raise ValueError('Corrected mesh changed the original vertex identities')
     return mesh.v, mesh.f, ids, neighbors, metadata

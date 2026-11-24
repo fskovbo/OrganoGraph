@@ -117,6 +117,108 @@ def plot_opening_family(family, shifts, *, support=None):
     return fig
 
 
+def plot_boundary_smoothing(vertices, faces, raw_rim, smooth_rim, *, title='Opening smoothing', static=False):
+    """Compare raw and smoothed openings in one physical frame."""
+    raw, smooth = [np.vstack([p, p[0]]) for p in (np.asarray(raw_rim), np.asarray(smooth_rim))]
+    v, f = np.asarray(vertices), np.asarray(faces)
+    if not static:
+        import plotly.graph_objects as go
+        fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
+                                 color='lightgray', opacity=.4, name='Membrane'))
+        for points, name, color in [(raw, 'Raw opening', '#444444'), (smooth, 'Smoothed opening', '#cc3311')]:
+            fig.add_trace(go.Scatter3d(x=points[:, 0], y=points[:, 1], z=points[:, 2], mode='lines',
+                                      name=name, line=dict(width=5, color=color)))
+        fig.update_layout(title=title, scene=dict(aspectmode='data'), height=600)
+        return fig
+    import matplotlib.pyplot as plt
+    center = raw[:-1].mean(axis=0)
+    _, _, axes = np.linalg.svd(raw[:-1]-center, full_matrices=False)
+    fig = plt.figure(figsize=(10, 4.5), layout='constrained')
+    ax = fig.add_subplot(121, projection='3d')
+    ax.plot_trisurf(*v.T, triangles=f, color='lightgray', alpha=.2, linewidth=0)
+    for points, name, color in [(raw, 'Raw', '#444444'), (smooth, 'Smoothed', '#cc3311')]:
+        ax.plot(*points.T, color=color, label=name, lw=1.7)
+    ax.set_box_aspect(np.maximum(np.ptp(v, axis=0), 1e-8)); ax.set_title('On the original membrane'); ax.legend()
+    ax = fig.add_subplot(122)
+    for points, name, color in [(raw, 'Raw', '#444444'), (smooth, 'Smoothed', '#cc3311')]:
+        xy = (points-center) @ axes[:2].T
+        ax.plot(*xy.T, color=color, label=name, lw=1.5)
+    ax.set_aspect('equal'); ax.set_title('Projection onto the opening plane'); ax.legend()
+    fig.suptitle(title)
+    return fig
+
+
+def plot_boundary_smoothing_summary(manifest):
+    """Summarize accepted cuts, distinguishing baseline and augmented openings."""
+    import matplotlib.pyplot as plt
+    valid = manifest[manifest.status == 'ok'].copy()
+    fig, axes = plt.subplots(1, 3, figsize=(14, 4), layout='constrained')
+    for label, mask, color in [('Baseline', valid.variant == 'baseline', '#4477aa'),
+                               ('Augmented', valid.variant != 'baseline', '#cc3311')]:
+        part = valid[mask]
+        ratio = part.roughness_after / part.roughness_before.replace(0, np.nan)
+        axes[0].hist(ratio.dropna(), bins=np.linspace(0, 2, 45), histtype='step', density=True,
+                     label=label, color=color, linewidth=1.8)
+        axes[1].hist(100*part.rim_movement_max_relative, bins=np.linspace(0, 10.01, 35),
+                     histtype='step', density=True, label=label, color=color, linewidth=1.8)
+        axes[2].hist(part.perimeter_ratio, bins=np.linspace(.3, 1.3, 45), histtype='step',
+                     density=True, label=label, color=color, linewidth=1.8)
+    axes[0].axvline(1, color='gray', ls=':'); axes[2].axvline(1, color='gray', ls=':')
+    axes[0].set(xlabel='Roughness after / before', title='High-frequency rim residual (display ≤ 2)')
+    axes[1].set(xlabel='Sampled maximum rim movement / R₀ (%)', title='Movement from each raw cut')
+    axes[2].set(xlabel='Perimeter after / before', title='Opening length (display 0.3–1.3)')
+    for ax in axes:
+        ax.set_ylabel('Density within displayed range'); ax.legend(); ax.grid(alpha=.15)
+    return fig
+
+
+def plot_export_fit_errors(manifest):
+    """Show the complete accepted-export residual distribution, including its tail."""
+    import matplotlib.pyplot as plt
+    valid = manifest.loc[manifest.status == 'ok', 'relative_fit_error'].dropna().to_numpy()*100
+    valid = valid[np.isfinite(valid) & (valid > 0)]
+    if not len(valid):
+        raise ValueError('No positive finite fit errors to plot')
+    lo, hi = valid.min(), valid.max()
+    bins = np.geomspace(lo*.95, max(hi*1.05, lo*1.1), 45)
+    fig, ax = plt.subplots(figsize=(8, 3.8), layout='constrained')
+    ax.hist(valid, bins=bins, color='#4477aa')
+    for q, style in [(.5, '-'), (.99, '--')]:
+        value = np.quantile(valid, q)
+        ax.axvline(value, color='black', ls=style, label=f'{q:.0%} quantile: {value:.2f}%')
+    ax.set(xscale='log', xlabel='Coordinate-fit RMS residual / source radius (%)', ylabel='Accepted cuts',
+           title='Full-rank export acceptance does not impose an approximation-error cutoff')
+    ax.legend()
+    return fig
+
+
+def plot_exported_openings(paths, *, support_vertices=None, support_faces=None):
+    """Inspect exported physical rims; never align variants to hide their cuts."""
+    import json
+    import plotly.graph_objects as go
+    samples = []
+    for path in paths:
+        with np.load(path, allow_pickle=False) as z:
+            meta = json.loads(str(z['metadata_json'].item()))
+            samples.append((z['source_vertices'], z['source_faces'], z['boundary'], meta['metadata']))
+    if not samples:
+        raise ValueError('Supply at least one exported sample')
+    if support_vertices is None:
+        support_vertices, support_faces = max(samples, key=lambda x: len(x[1]))[:2]
+    v, f = np.asarray(support_vertices), np.asarray(support_faces)
+    fig = go.Figure(go.Mesh3d(x=v[:, 0], y=v[:, 1], z=v[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
+                            color='lightgray', opacity=.4, name='Original membrane support', showlegend=True))
+    for vertices, faces, boundary, metadata in samples:
+        rim = vertices[np.r_[boundary, boundary[0]]]
+        name = metadata['sample_id'].split('/')[-1]
+        fig.add_trace(go.Scatter3d(x=rim[:, 0], y=rim[:, 1], z=rim[:, 2], mode='lines', name=name,
+                                  line=dict(width=7 if name=='baseline' else 4,
+                                            **({'color':'black'} if name=='baseline' else {}))))
+    fig.update_layout(title='Exported openings in original physical coordinates', scene=dict(aspectmode='data'),
+                      height=650, width=1050)
+    return fig
+
+
 def plot_boundary_stability(table):
     """Paired core stability/fidelity and whole-cap response, all relative to R0.
 

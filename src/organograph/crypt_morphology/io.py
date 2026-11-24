@@ -1,4 +1,4 @@
-"""Single-sample interchange for the external learning project; no batch export."""
+"""Single-sample interchange, also used by the batch dataset exporter."""
 from pathlib import Path
 import json
 import numpy as np
@@ -15,7 +15,7 @@ def load_basis(path):
     return CapBasis.from_dict(json.loads(Path(path).read_text()))
 
 
-def save_representation(path, representation, *, patch=None, mapping=None):
+def save_representation(path, representation, *, patch=None, mapping=None, extra_arrays=None):
     """Numeric NPZ + JSON metadata, readable with allow_pickle=False.
 
     Optionally retain the original patch and mapping for later field transfer.
@@ -35,6 +35,13 @@ def save_representation(path, representation, *, patch=None, mapping=None):
                       source_vertices=patch.vertices, source_faces=patch.faces, boundary=patch.boundary,
                       disk_uv=mapping.uv, theta_phi=mapping.theta_phi,
                       cap_half_angle=mapping.half_angle)
+    for key, value in (extra_arrays or {}).items():
+        if key in arrays:
+            raise ValueError(f'Extra array would overwrite reserved key {key}')
+        value = np.asarray(value)
+        if value.dtype.hasobject:
+            raise ValueError('Extra arrays must be readable without pickle')
+        arrays[key] = value
     # File handles preserve the exact caller-supplied filename.
     with open(path, "wb") as handle:
         np.savez_compressed(handle, **arrays)

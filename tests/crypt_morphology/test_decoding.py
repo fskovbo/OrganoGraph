@@ -113,7 +113,8 @@ def test_mesh_checks_have_positive_and_negative_controls():
 
 
 def test_intersection_predicate_matches_independent_convex_feasibility():
-    from scipy.optimize import linprog
+    import warnings
+    from scipy.optimize import linprog, OptimizeWarning
     rng = np.random.default_rng(76)
     f = np.array([[0, 1, 2], [3, 4, 5]])
     for coplanar in [False, True]:
@@ -124,8 +125,13 @@ def test_intersection_predicate_matches_independent_convex_feasibility():
             # Convex barycentric combinations coincide iff the triangles meet.
             equality = np.vstack([np.column_stack([v[:3].T, -v[3:].T]),
                                   [1, 1, 1, 0, 0, 0], [0, 0, 0, 1, 1, 1]])
-            oracle = linprog(np.zeros(6), A_eq=equality, b_eq=[0, 0, 0, 1, 1],
-                             bounds=(0, None), method="highs")
+            # HiGHS shares a process-global scheduler. Match the production
+            # solver's thread budget so test order cannot invalidate later LPs.
+            # This remains an independent convex-feasibility intersection oracle.
+            with warnings.catch_warnings():
+                warnings.filterwarnings('ignore', message='Unrecognized options detected.*', category=OptimizeWarning)
+                oracle = linprog(np.zeros(6), A_eq=equality, b_eq=[0, 0, 0, 1, 1],
+                                 bounds=(0, None), method="highs", options={'threads': 1})
             assert bool(len(mesh_intersections(v, f))) == oracle.success
 
 

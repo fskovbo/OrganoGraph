@@ -98,14 +98,18 @@ class BoundarySmoother:
         self.protected = np.zeros(len(self.vertices), bool)
         self.protected[np.unique(self.faces[family.forbidden_faces[self.parents]])] = True
 
-    def smooth(self, level, raw_cut):
-        """Return a bounded, area-preserving cut or raise a recorded QC failure."""
+    def smooth(self, level, raw_cut, *, return_field=False):
+        """Return a bounded cut; optionally return its field on this refined mesh.
+
+        The extra field permits a complementary villus cut using exactly the
+        same contour. Existing callers retain their two-value return contract.
+        """
         errors = []
         for factor in [1., 2**-.5, .5, 2**-1.5, .25]:
             try:
-                cut, info = self._smooth(level, raw_cut, factor)
+                cut, info, final = self._smooth(level, raw_cut, factor)
                 info.update(strength_factor=factor, previous_attempt_errors=errors)
-                return cut, info
+                return (cut, info, final) if return_field else (cut, info)
             except ValueError as error:
                 errors.append(str(error))
         raise ValueError('Smoothing failed at every bounded strength: '+errors[-1])
@@ -181,4 +185,4 @@ class BoundarySmoother:
             rim_movement_max_relative=float(distances.max()/self.radius),
             perimeter_ratio=new['perimeter']/old['perimeter'],
             roughness_before=old['high_frequency_rms_relative'], roughness_after=new['high_frequency_rms_relative'])
-        return cut, info
+        return cut, info, final

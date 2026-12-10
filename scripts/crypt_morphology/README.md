@@ -122,3 +122,72 @@ across technical boundary variants. Global cell-count fractions retain original
 HKS membership, whereas surface territories may cross that boundary. The native
 field itself is independent of the train/validation split; its later alignment
 uses only the frozen training reference.
+
+## Expanded morphology, covariance and timing
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python scripts/crypt_morphology/analyze_shape_descriptors.py --stage all
+```
+
+This measures 20 exploratory shape descriptors on all accepted repaired baseline
+radial fits from 20250929/20251201, day >=3.5. It does not require cell conditions
+and does not include technical boundary variants. The default output is
+`exports/expanded_shape_repaired_v1`, inspected by
+`notebooks/crypt_morphology/10_expanded_shape_descriptors.ipynb`. Use `--output`
+for a different configuration, `--limit` for a pilot, or `--stage plot` to refresh
+figures without recomputing geometry. Matching complete runs are reused.
+
+`measurements.csv` retains all attempted crypts and partial results. The primary
+`covariance.csv`, `pearson.csv` and `spearman.csv` use the same common complete
+cases. Pairwise covariance/counts and per-dataset rank correlations are also
+saved. `audit.csv` and `profiles.csv` disclose virtual-opening-closure involvement
+and failed sections. `settings.json` records coordinate conventions, CPU/thread
+settings and code hashes; `source_fingerprints.csv` records radial input hashes.
+`timings.csv` separates loading, decoding and shared measurement stages.
+
+The coordinate is s=0 deep and s=1 opening, using opening-normal projected depth.
+Widths use opening-parallel sections and bending is a centroid-trajectory proxy.
+The study includes synthetic examples and a fixed 12-case mesh-resolution check;
+surface roughness currently has material resolution dependence. No model is
+trained and the existing five-descriptor registry is unchanged.
+
+## Elliptical unevenness checks
+
+```bash
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python scripts/crypt_morphology/check_elliptical_unevenness.py
+```
+
+This checks the position-based cross-sectional ellipse residual on synthetic
+controls and the same 2,242 accepted repaired baseline radial fits. Every crypt is
+measured at 24×96 and 48×192; 64 predetermined cases also use 96×384. Synthetic
+shapes additionally use 12×48. No source mesh, representation or model is changed.
+Tables, per-section exclusion/coverage audits, fingerprints, timings and selected
+visual examples go to `exports/elliptical_unevenness_repaired_v1`.
+
+Use `notebooks/crypt_morphology/11_elliptical_unevenness.ipynb` for the executed
+figures and interpretation. `--limit` and `--third-resolution-cases` allow a pilot;
+choose a new `--output` when changing settings. The prior descriptor study is read
+only to correlate with the selected nine quantities. Missing scores from low
+section coverage remain missing and do not cause a source blacklist.
+
+## Active learning conditions: minimum count and bottom-region composition
+
+```bash
+python scripts/crypt_morphology/export_depth_conditions.py
+```
+
+Run after the repaired radial, original cell-condition and cell-spatial exports.
+The default destination is
+`NicoleData/CryptCaps/degree_16_smoothed_repaired/conditions_depth75_v1`.
+It retains whole-crypt counts, computes lineage composition from cells with
+opening-normal depth s <= 0.75, and marks crypts with fewer than ten whole-crypt
+cells or no bottom-region cells as ineligible. The baseline mask/conditions are
+shared by all cut variants. `cell_depths.csv` records each projected cell and its
+inclusion; `depth_audit.csv` records the fitted frame and source hashes.
+
+This is the active condition source for all CryptEncoding experiment defaults.
+`conditions_v1` and `cell_spatial_v1` remain immutable raw membership sources.
+The existing shape-only geometry benchmark notebooks are historical full-mesh
+cohort studies and do not train encoders or provide model condition inputs.

@@ -94,7 +94,8 @@ triangle constraints are silently ignored when choosing origins.
 ## Inspection and checks
 
 Active notebooks: `06_export_inspection`, `07_boundary_smoothing`,
-`08_compact_shape_parameters`, and `09_radial_curvature` in
+`08_compact_shape_parameters`, `09_radial_curvature`, and
+`10_expanded_shape_descriptors` in
 `notebooks/crypt_morphology`. They read the
 geometry exports directly rather than depending on a training experiment.
 
@@ -152,3 +153,122 @@ writes `lineage_fields_v1` beside the current repaired cap/radial data. This is 
 representation/export utility; training alignment and field-conditioned models
 remain in CryptEncoding. See the export scripts README for the grid, provenance,
 missing-data policy and relationship to original HKS cell-count membership.
+
+## Expanded exploratory shape descriptors
+
+`shape_descriptors.py` provides 20 candidate descriptors in `DESCRIPTORS`.
+The existing five-item `morphometrics.FEATURES` registry and model inputs are
+unchanged. Instantiate `RadialShapeMeasurements` once and call
+`values, audit, profiles = operator.measure(radial_representation)` for each
+physical radial fit. `mesh_shape_descriptors` also accepts an open mesh and its
+ordered rim; analytic mean curvature must be supplied separately if curvature
+roughness is required. Timings are returned in `audit['timing_ms']`.
+
+The added measures describe opening ellipticity and nonplanarity, depth relative
+to opening diameter, section widths and aspect ratios, lateral offset, centroid
+trajectory bending/tortuosity proxies, and surface/curvature roughness. Sections
+use **s=0 at the deepest projected membrane point, s=1 at the fitted opening
+plane**. This is opening-normal projected depth, not cap angle, HKS distance, or
+centerline arc length. The dataset study uses opening-parallel planes at
+s=0.1,...,0.9 plus 1/3 and 2/3. Section radii are area-equivalent; aspect ratios
+come from exact filled-polygon moments rather than iterative ellipse fits.
+Oblique sections can exaggerate widths in bent crypts. Centroid proxies are not
+anatomical skeleton measurements.
+
+Nonplanar openings are closed temporarily using the same virtual fan/ear closure
+as the compact volume calculation. The proportion of each section's contour on
+that closure is recorded; the source membrane is never modified. Multiple loops
+or failed sections remain explicit missing values. Body/opening radius and peak
+position are candidate bud-versus-bulge descriptors, not validated classifiers.
+Body/neck-band radius is at least one by construction, so one is not a useful
+classification threshold for that measure.
+
+Roughness uses the intrinsic filter `(I-S)^2`, where
+`S=(M+ell^2 L)^-1 M`, with cotangent stiffness L, lumped area M and
+`ell=0.2*surface_RMS_size`. A geodesic rim taper extends 0.6 RMS units. The
+roughness integration excludes the pole; filtering analytic H requires filling
+its undefined pole from the first ring, which can still influence neighbors.
+Neither roughness quantity is pure wrinkle amplitude: broad shape and boundary
+effects remain. The executed resolution check shows material sampling dependence
+of surface roughness, so it remains an exploratory descriptor.
+
+`shape_descriptor_study.py` measures accepted baseline crypts without requiring
+cell-condition availability. It stores provenance, source exclusions, missing
+values, raw and standardized covariance/correlations, shared-stage timings,
+synthetic checks and a small resolution audit. See the executed notebook
+`notebooks/crypt_morphology/10_expanded_shape_descriptors.ipynb` and the export
+scripts README for the runner. Plot functions live in
+`organograph.plotting.shape_descriptors`.
+
+### Cross-sectional elliptical unevenness
+
+`elliptical_unevenness.py` provides a position-based candidate for circumferential
+lumpiness. `contour_ellipse_deviation(xy)` uses the filled polygon's area centroid
+and covariance to construct a reference ellipse, with semiaxes `2*sqrt(eigenvalues)`.
+Its score is the arclength-weighted RMS of `sqrt((x/a)^2 + (y/b)^2) - 1`, integrated
+on each polygon edge with four-point Gaussian quadrature. It is a fractional
+radial residual, not an orthogonal-distance fit. Vertex density is not a weight.
+
+`RadialUnevennessMeasurements().measure(rep)` returns metrics, section records and
+optional plotting contours. It caches the degree-16 body basis and connectivity;
+there is no curvature or diffusion calculation. Sections are opening-parallel at
+`s=0.1,...,0.9`, with `s=0` deep and `s=1` opening, and prior weights `sin(pi*s)^2`.
+The combined score is a weighted RMS. Open/multiple contours are excluded without
+virtual closure. A finite score requires at least five sections and 80% of the
+planned section weight. Coverage and every exclusion remain explicit.
+
+The executed `11_elliptical_unevenness.ipynb` checks ellipse/lean/bend controls,
+increasing lobes, axial ripples, nonplanar rims, full-cohort resolution changes,
+64 predetermined cases at a third resolution, timings and correlations with the
+user-selected nine descriptors. The score converges well on these checks, but
+axial rings with elliptical sections remain invisible and oblique cuts can add
+a bending bias. It describes non-ellipticity, not all forms of surface roughness.
+The earlier candidate study does not alter trained models. Plot functions are in
+`organograph.plotting.elliptical_unevenness`.
+
+### Selected descriptors and depth-cropped cell conditions
+
+`selected_morphometrics.py` exposes the ten descriptors selected for current
+CryptEncoding experiments: elongation, global flatness, hemisphere compactness,
+transverse RMS size, opening aspect ratio, body/opening radius, widest position,
+lateral offset, centroid bending and elliptical unevenness. Its transforms
+retain legitimate zero offsets/bending; unavailable sections remain missing per
+descriptor. The original five-descriptor module remains for historical readers.
+
+`condition_policy.py` defines the active learning policy: at least ten cells in
+the original HKS crypt, whole-crypt cell count as input, and composition computed
+only from cells at projected physical depth s <= 0.75 (s=0 deep, s=1 opening).
+`depth_conditions.py` reconstructs the baseline radial mesh in its original
+physical frame and locates original cell projections relative to its fitted
+opening plane. This is not an angular cap-coordinate cutoff. Cells beyond the
+fitted deep end retain negative s and are included. Empty bottom-region
+populations are excluded explicitly.
+
+The exporter reuses audited lineage identities and projected vertex IDs from
+`cell_spatial_v1`, preserving multiple cells at the same vertex. Conditions and
+the depth mask are frozen on the baseline across technical cut variants. The
+`conditions_depth75_v1` sidecar stores original counts/fractions as well as
+cropped counts/fractions, per-cell masks and source hashes. Raw whole-crypt cell
+graphs and fields remain intact; CryptEncoding uses the new global composition
+channels. Lineage enrichment is a training-reference analysis transform in
+CryptEncoding, not a source-export or model-input transform.
+
+### Curvature at projected cells
+
+`cell_curvature.sample_cell_curvature(rep, theta_phi)` samples analytic mean and
+Gaussian curvature of a native radial fit at the stored projected-cell cap
+coordinates. It returns physical H and K, size-normalized H*R and K*R^2 using
+the radial frame's surface RMS scale R, and per-cell validity/reason fields.
+Convex outward spheres have positive H. The default five-degree pole/rim margin
+avoids the potentially nonsmooth pole and unstable boundary estimates; excluded
+points stay NaN. No interpolation, lineage-dependent fit, or implicit clipping
+is performed. Duplicate projected cells remain separate records.
+
+The physical bottom-75% depth mask is separate from this angular validity mask.
+The helper has no lineage-statistics or model-training dependencies beyond the
+existing PyTorch curvature operator. The frozen-model lineage study in sibling
+CryptEncoding notebook `11_lineage_structure.ipynb` verifies source hashes,
+matches cells within crypt and depth, averages contrasts per crypt and reports
+whole-organoid bootstrap intervals. It measures the fitted basal surface, not
+cell-apical geometry or causal curvature generation. Tests check scale
+conventions, duplicate points and explicit angular exclusions.

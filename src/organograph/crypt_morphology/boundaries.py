@@ -190,19 +190,24 @@ def prepare_boundary_family(vertices, faces, vertex_ids, *, max_displacement,
                           forbidden_faces, diagnostics)
 
 
-def clip_level_set(vertices, faces, level):
+def clip_mesh(vertices, faces, level):
     """Retain f<=0 using exact clipping of a linearly interpolated triangle field.
+
+    Accepts one value per vertex or three values per face. Face-local values
+    must induce consistent cuts on shared edges. No disk topology is required.
+    Returns vertices, faces, interpolation and source face/vertex IDs as a dict.
 
     Edge intersection vertices are shared between adjacent faces. Every retained
     triangle has the same winding and lies exactly in one source triangle. No
     cap, geometric smoothing, or anatomical repair is performed.
     """
     v, f, level = np.asarray(vertices, float), np.asarray(faces, int), np.asarray(level, float)
-    if level.shape != (len(v),) or np.isnan(level).any():
-        raise ValueError("One non-NaN level-set value is required per parent vertex")
+    if level.shape not in [(len(v),), f.shape] or np.isnan(level).any():
+        raise ValueError("Expected non-NaN vertex or face-corner level values")
     if f.ndim != 2 or f.shape[1] != 3 or f.min() < 0 or f.max() >= len(v):
         raise ValueError("Invalid parent faces")
-    active = np.flatnonzero(np.min(level[f], axis=1) <= 0)
+    values = level[f] if level.ndim == 1 else level
+    active = np.flatnonzero(np.min(values, axis=1) <= 0)
     if not len(active):
         raise ValueError("The opening removed the whole patch")
     points, provenance, old_ids, triangles, parents = [], [], [], [], []
@@ -214,15 +219,16 @@ def clip_level_set(vertices, faces, level):
             points.append(v[i]); provenance.append(((int(i), 1.0),)); old_ids.append(i)
         return vertex_cache[i]
 
-    def intersection(a, b):
-        if level[a] == 0:
+    def intersection(a, b, da, db):
+        if da == 0:
             return vertex(a)
-        if level[b] == 0:
+        if db == 0:
             return vertex(b)
         edge = tuple(sorted((int(a), int(b))))
         if edge not in edge_cache:
-            a, b = edge
-            t = level[a] / (level[a] - level[b])
+            if a > b:
+                a, b, da, db = b, a, db, da
+            t = da / (da - db)
             if not np.isfinite(t):
                 raise ValueError("Nonfinite values occur in a cut triangle")
             if t < 1e-12:
@@ -240,10 +246,11 @@ def clip_level_set(vertices, faces, level):
         polygon = []
         for j in range(3):
             a, b = int(face[j]), int(face[(j+1) % 3])
-            if level[a] <= 0:
+            da, db = values[face_id, j], values[face_id, (j+1) % 3]
+            if da <= 0:
                 polygon.append(vertex(a))
-            if (level[a] < 0 and level[b] > 0) or (level[a] > 0 and level[b] < 0):
-                polygon.append(intersection(a, b))
+            if (da < 0 and db > 0) or (da > 0 and db < 0):
+                polygon.append(intersection(a, b, da, db))
         polygon = list(dict.fromkeys(polygon))
         for j in range(1, len(polygon)-1):
             triangles.append((polygon[0], polygon[j], polygon[j+1])); parents.append(face_id)
@@ -252,16 +259,26 @@ def clip_level_set(vertices, faces, level):
     points, triangles = np.asarray(points), np.asarray(triangles, int)
     valid = triangle_areas(points, triangles) > 0
     triangles, parents = triangles[valid], np.asarray(parents, int)[valid]
-    checked = extract_patch(points, triangles)
-    kept = checked.source_vertex_ids.copy()
+    kept = np.unique(triangles)
+    remap = np.full(len(points), -1, int)
+    remap[kept] = np.arange(len(kept))
     rows, cols, data = [], [], []
     for new, old in enumerate(kept):
         for source, weight in provenance[old]:
             rows.append(new); cols.append(source); data.append(weight)
     matrix = csr_matrix((data, (rows, cols)), shape=(len(kept), len(v)))
-    checked.source_face_ids = parents[checked.source_face_ids]
-    checked.source_vertex_ids = np.asarray(old_ids, int)[kept]
-    return ClippedPatch(checked, matrix)
+    return dict(vertices=points[kept], faces=remap[triangles], interpolation=matrix,
+                source_face_ids=parents, source_vertex_ids=np.asarray(old_ids, int)[kept])
+
+
+def clip_level_set(vertices, faces, level):
+    """Clip an orientable disk, preserving the original cap API and validation."""
+    result = clip_mesh(vertices, faces, level)
+    patch = extract_patch(result['vertices'], result['faces'])
+    kept = patch.source_vertex_ids.copy()
+    patch.source_face_ids = result['source_face_ids'][patch.source_face_ids]
+    patch.source_vertex_ids = result['source_vertex_ids'][kept]
+    return ClippedPatch(patch, result['interpolation'][kept])
 
 
 def restrict_mapping(cut, support, mapping):

@@ -45,24 +45,25 @@ def opening_frame(patch):
     return OpeningFrame(center, normal, u, np.cross(normal, u), float(np.sqrt(max(values[0], 0))))
 
 
-def cut_geometric_tilt(family, angle_degrees, direction_degrees=0., *, frame=None, return_level=False):
+def cut_geometric_tilt(family, angle_degrees, direction_degrees=0., *, frame=None, offset=0., return_level=False):
     """Tilt d(x)=0 by d(x)+tan(angle)*(x-center).direction=0 near the rim.
 
     d is signed edge-graph distance from the ORIGINAL rim. On a straight neck,
     where d is axial distance, this is a rotated cutting plane. On a curved or
     nonplanar neck it carries the original rim residual, so zero tilt recovers
     the original cut exactly. Angles describe this field, not a guaranteed angle
-    between best-fit planes of arbitrary curved openings. Displacements are
+    between best-fit planes of arbitrary curved openings. A positive physical
+    offset additionally moves the contour outwards: d-offset+tilt=0. Displacements are
     measured and bounded; tilts are rejected instead of clipped/saturated.
     """
-    if not np.isfinite([angle_degrees, direction_degrees]).all() or abs(angle_degrees) >= 45:
+    if not np.isfinite([angle_degrees, direction_degrees, offset]).all() or abs(angle_degrees) >= 45:
         raise ValueError('Tilt must be finite and less than 45 degrees')
     frame = opening_frame(family.original) if frame is None else frame
     direction = np.cos(np.deg2rad(direction_degrees))*frame.u + np.sin(np.deg2rad(direction_degrees))*frame.v
     distance = family.signed_distance
     field = np.tan(np.deg2rad(angle_degrees))*((family.vertices-frame.center) @ direction)
     # Local support avoids accidentally cutting other sides of the organoid.
-    level = distance.copy()
+    level = distance-offset
     band = np.abs(distance) <= family.collar_width
     level[band] += field[band]
     protected_core = distance < -family.max_displacement
@@ -83,4 +84,6 @@ def cut_geometric_tilt(family, angle_degrees, direction_degrees=0., *, frame=Non
                      max_rim_displacement=maximum, original_plane_rms=frame.plane_rms,
                      frame_center=frame.center.tolist(), frame_normal=frame.normal.tolist(),
                      tilt_direction=direction.tolist(), definition='signed_rim_distance_plus_physical_linear_tilt_v1')
+    if offset:
+        info['offset'] = float(offset)
     return (cut, info, level) if return_level else (cut, info)

@@ -1361,3 +1361,457 @@ binarization as the next inspection step; existing notebooks remain available.
   passed. Evidence: `exports/bcat_notebook_archive/validation.json`. No jobs remain.
 - Next action: use `notebooks/bcat/04_local_contrast_preparation.ipynb` to tune
   or inspect continuous fields, then discuss the cell-boundary fitting stage.
+
+2026-12-11 nuclei/Bcat alignment before cell-boundary fitting (complete): the
+user requested a new fitting notebook, initially showing projected nuclei on
+the processed Bcat surface for all three organoids, colored by projection distance.
+
+- Added executed `notebooks/bcat/05_cell_boundary_fitting.ipynb`, titled
+  "Bcat 5 — Cell-boundary fitting: nuclei alignment". It loads notebook 04's
+  unchanged continuous `equalized` fields and original per-organoid display
+  limits. Fitting, Voronoi tessellation and boundary inference are not performed.
+  The guide now includes the inspection notebook in the 01 → 02 → 04 → 05 path.
+- Nuclei come from the matching 20250929 `cell_features_class.csv`, with
+  configured `0.x_pos`, `0.y_pos`, `0.z_pos` coordinates. Read only identity/
+  coordinate columns, reuse `prepare_cells_table` and `make_nuclei_extractor`,
+  preserve graph-preprocessing cell order, and cache the three-organoid subset
+  with original row/cell IDs and source hashes. No image-coordinate conversion
+  or registration is fitted to the nuclei.
+- Reused `project_nuclei_to_mesh`, the graph normalization and duplicate handling
+  on the original ~18,000-vertex meshes. Every original vertex maps with exactly
+  zero error into the ~72,000-vertex Bcat meshes; no finer-grid reprojection or
+  Bcat interpolation is used. Default cutoff is 20 µm = 2 normalized graph
+  units, applied before duplicate resolution. Set the notebook cutoff to None
+  to include all nuclei. Point color is actual nucleus-to-final-vertex distance,
+  including any duplicate-resolution movement, using a common 0–20 µm scale.
+- Plotting lives in `plotting/bcat_fitting.py`, reusing `plot_organoid_mesh` and
+  `add_mesh_overlay`. It restores per-nucleus order after the existing overlay
+  helper sorts/deduplicates vertex IDs, preventing color/ID mismatch and retaining
+  overlapping assignments. Points stay exactly on vertices; separate Bcat and
+  distance colorbars, cell-ID/distance hover, point-size buttons and a legend
+  visibility toggle are available in notebook and standalone HTML viewers.
+- Projected/total nuclei: 349/349, 1028/1042, 930/955 for 25/31/61. The cutoff
+  excludes 0/14/25, retained in CSV/NPZ with ID −1 and missing projected values.
+  Duplicate resolution moves 0/8/4 nuclei; no duplicate assignments remain.
+  Median final distances are 5.692/6.486/5.847 µm. All retained vertices have
+  measured Bcat. These are inspection diagnostics, not biological fit scores.
+- Artifacts in `exports/bcat_nuclei_alignment/`: subset `nuclei_56c5dcb26bfc.npz`,
+  NPZ/CSV/HTML stems `day4p5_A06_25_1642984d73cd_nuclei`,
+  `day4p5_A06_31_d09f8bb7d06c_nuclei`,
+  `day4p5_A06_61_838d060c5d82_nuclei`, plus manifest, projection summary,
+  validation JSON and three rendered previews.
+- Validation: all four code cells executed in SphericalHarmonics without errors
+  or warnings, including reuse of the nuclei subset cache. Every retained
+  original vertex ID and cell ordering matches the existing saved cell graphs
+  exactly; original/transformed centroids and projected coordinates also match.
+  Checked unchanged Bcat/geometry, exact vertex coordinates, point-color/ID order,
+  shared distance limits, rejected points, repeated/unsorted indices, missing
+  Bcat faces and empty overlays. All three final renders were inspected. Notebook
+  schema/strict JSON, provenance hashes, syntax, links and whitespace checks
+  passed. No jobs remain running.
+- Next action: inspect the nuclei overlays in notebook 05 before specifying or
+  implementing cell-boundary fitting.
+
+2026-12-11 replace notebook 03 with nuclei/Bcat projection comparison (complete):
+the user requested notebook 05's alignment content in notebook 03 and a projection
+toggle. They explicitly clarified that the toggle should change the Bcat field,
+keeping projected nuclei fixed.
+
+- Replaced the atlas/patch/signal-start content of
+  `notebooks/bcat/03_projection_method_comparison.ipynb` with the nuclei-loading,
+  projection and alignment workflow from notebook 05, plus live organoid and
+  Bcat-method controls. Title: "Bcat 3 — Nuclei alignment and projection comparison".
+  Notebook 05 itself remains unchanged as the fitting draft. Both originals with
+  saved outputs are preserved in
+  `exports/bcat_notebook_archive/2026-12-11_before_alignment_comparison.zip` with
+  checksums; the guide links the archive and now routes inspection 01 → 02 → 04 → 03.
+- Normal based uses notebook 04's processed normal mean exactly. Distance based
+  uses the existing raw-voxel-to-nearest-Bcat-vertex algorithm on the identical
+  mesh, inside the matching organoid label/mesh, over the same fixed 3–5 µm band.
+  Mean only. Distance-field local background/high estimates are computed from
+  that field using the same radius/percentiles/support rules; target contrast
+  2948.546, gain limits 0.25–4 and strength 1 are copied from notebook 04's manifest.
+  Bcat color limits are identical between methods for each organoid. No new
+  nucleus projection method, cell fitting or missing-data filling was introduced.
+- Added comparison widget and standalone comparison builder to
+  `plotting/bcat_fitting.py`. Switching only changes Bcat intensity and its
+  observed/missing face masks. The 349/1028/930 nuclei, their assigned vertices,
+  distances and 0–20 µm color scale are fixed. Camera, point size and legend
+  visibility survive method/organoid changes. Both methods are also available
+  via buttons in each offline HTML. The default live view is A06_61 / Normal based.
+- Artifacts are in `exports/bcat_projection_alignment/`: raw distance cache stems
+  `day4p5_A06_25_3c8c256c02dc_distance`, `day4p5_A06_31_0f0d01f68936_distance`,
+  `day4p5_A06_61_6028377eda15_distance`; processed stems
+  `day4p5_A06_25_68b2ff2d07c6_distance_gain`,
+  `day4p5_A06_31_0fba3c954d78_distance_gain`,
+  `day4p5_A06_61_50cd5ced5cf7_distance_gain`. A06_31 reused its prior matching
+  raw voxel comparison. Per-organoid `*_projection_comparison.html`, manifest,
+  summary, validation JSON and six previews are saved alongside the caches.
+- Normal missing-vertex counts stay 11/8/6; distance counts are 1442/356/147.
+  The additional gray regions reflect empty eligible voxel assignments, and
+  remain missing through contrast processing. Both source fields retain their
+  own support masks; projected nuclei are not removed when Bcat is unavailable.
+- Validation: all six code cells executed in SphericalHarmonics without errors
+  or warnings; the initial run took 94 s and the cached rerun reused every field.
+  Real and synthetic widget checks verified field/mask changes, fixed ordered
+  nucleus coordinates/colors/IDs, common scales and retained camera/size/visibility
+  across both methods and all three organs. Median live switch took 0.171 s.
+  Replayed the standalone buttons' targeted trace updates and rendered both
+  methods for all organs; inspected the distance views and normal reference.
+  Verified exact normal-field/manifest preservation, identical gain settings,
+  unchanged below-background samples/missingness, and exact A06_31 raw-cache
+  reuse. Notebook schema, strict JSON, saved widget state, provenance, source-05
+  preservation, syntax, links and whitespace checks passed. No jobs remain.
+- Next action: inspect the fixed-nuclei overlays while toggling Bcat projection
+  in notebook 03 before deciding on the cell-boundary fitting stage.
+
+2026-12-11 initial Bcat boundary fitting (implemented): the user approved a
+membrane-driven surface partition with shared polygon boundaries, confidence
+assessment and existing-Voronoi fallback, and requested all intermediate plots.
+Nucleus-to-patch assignment remains explicitly deferred because nuclei can be
+laterally displaced from their corresponding surface patches.
+
+- Replaced `notebooks/bcat/05_cell_boundary_fitting.ipynb` with the executed
+  fitting workflow for A06_25, A06_31 and A06_61. Its former alignment-only
+  contents and outputs are preserved in
+  `exports/bcat_notebook_archive/2026-12-11_before_boundary_fitting.zip`;
+  notebook 03 remains the nuclei/projection comparison. The guide now routes
+  01 → 02 → 04 → 03 → 05.
+- Added reusable numerics in `src/organograph/segmentation/bcat.py` and plotting
+  in `src/organograph/plotting/bcat_segmentation.py`. Reuse notebook 04's exact
+  fixed 3–5 µm normal means, continuous gain, local statistics and display limits.
+  Physical units retain the earlier provisional calibration; source caches,
+  nucleus projections and graph exports are unchanged.
+- Stages: physical-scale graph smoothing and continuous normalized excess;
+  pre-gain contrast/noise quality (prefer dim interiors to avoid classifying
+  sharp membranes as noise); persistent-minimum seeds with geodesic spacing;
+  seeded minimax watershed; conservative weak-boundary merges; connectivity-
+  preserving shared-boundary refinement. The objective combines membrane-
+  weighted dual perimeter, weak 5–7-neighbour preference and broad area bounds.
+  All numerical intermediates, merge logs and refinement energies are retained.
+- The polygon representation is an initial discrete approximation: shared paths
+  through triangle centres and edge midpoints with shared triple junctions.
+  Patch count is set by watershed/merging; refinement can change local neighbour
+  contacts while preserving connected regions. It cannot introduce a missing
+  cell or find a globally optimal network. Mesh-scale jaggedness remains visible.
+- Confidence combines supported perimeter, pre-gain signal quality and longest
+  unsupported run along a shared edge, with explicit missing-data, area and
+  long-gap vetoes. Scores are heuristic; manual calibration and sensitivity-
+  based confidence remain future work. Candidate table records evidence
+  acceptance separately from actual use after fallback-interface checks.
+- Fallback reuses `voronoi_on_mesh_dijkstra` on the original mesh and original
+  assigned nucleus vertices. Original vertex owners are preserved exactly;
+  subdivision midpoints select the smaller interpolated endpoint distance.
+  A 3 µm transition band absorbs only reachable narrow residual strips and
+  permits local boundary refinement. Ambiguous remaining slivers conservatively
+  reject adjacent Bcat patches. Baseline ownership outside the transition is
+  unchanged. Final IDs describe connected geometry, not nucleus assignment;
+  source IDs and split/clipped fallback territories remain identifiable.
+- The Plotly viewer exposes 12 stages for all three organs and preserves camera
+  orientation. Pink/cyan distinguish supported versus inferred/weak boundaries;
+  a separate provenance stage shows Bcat, Voronoi and transition regions. Optional
+  duplicate final mesh figures are disabled to keep notebook size about 29 MB.
+  Standalone HTML stage selectors need neither a running kernel nor network.
+- Current candidates / Bcat patches used: 346/269, 866/508, 796/561 for 25/31/61.
+  Surface coverage (Voronoi/Bcat/transition, percent): 11.1/64.4/24.5,
+  19.4/38.8/41.8 and 14.1/50.4/35.5. These describe the initial conservative
+  partition, not segmentation accuracy. Fitting and numerical export take about
+  4.5/6.9/6.4 seconds; all seven notebook code cells run in about 28 seconds.
+- Artifacts: `exports/bcat_boundary_fitting/`, with NPZ/JSON/CSV/HTML stems
+  `day4p5_A06_25_e7472a2cbbd8`, `day4p5_A06_31_cf02958ad2e4`,
+  `day4p5_A06_61_232ab41cf5b7`; manifest, summary, diagnostics, nine rendered
+  previews and validation report. Exports include exact shared segments,
+  junctions, curved-surface areas, positive-length adjacency, confidence,
+  rejection reasons, source provenance and source/code hashes.
+- Validation: eight synthetic/invariant tests in `tests/test_bcat_segmentation.py`
+  pass, including membrane recovery, decreasing refinement energy, connected
+  patches, area conservation, exact all-flat/all-missing fallback, rejection of
+  amplified noise, missing-region fallback, nucleus-independent Bcat candidates
+  and exact preservation of original Voronoi vertex owners. All three real
+  partitions pass completeness/connectivity/area and unchanged-fallback checks.
+  Notebook schema, saved widget state and execution pass without warnings.
+  Standalone payloads and all live stage selections are checked for matching
+  fields, masks and legends; the camera reset found during validation is fixed.
+- Next action: inspect steps 5–9 for missed or extra cells, then compare steps
+  8/11/12 to distinguish Bcat-fit errors from conservative fallback-interface
+  decisions. Tune physical scales and thresholds before calibrating confidence
+  or implementing nucleus-to-patch assignment. No biological accuracy claim is
+  made from these initial fits.
+
+2026-12-11 straight Bcat polygons and local topology changes (implemented): the
+user requested the two proposed stages, explicitly prioritising Bcat fitting
+without applying Voronoi fallback during this development phase.
+
+- Notebook 05 is now "Bcat 5 — Straight cell polygons and missing-boundary
+  recovery". Its previous executed hybrid workflow is preserved in
+  `exports/bcat_notebook_archive/2026-12-11_before_straight_polygon_fitting.zip`.
+  The active fitting dependency path is 01 → 02 → 04 → 05; notebook 03 remains
+  optional nuclei-alignment inspection. Neither nuclei nor Voronoi data are
+  loaded by notebook 05. The legacy hybrid implementation/exports are retained.
+- Factored the existing membrane-only initializer into
+  `segmentation.bcat.initialize_bcat_surface`; the legacy `fit_bcat_surface`
+  remains compatible. Added `segmentation/bcat_polygons.py` and kept new plotting
+  in `plotting/bcat_polygons.py`. Original means, local gain, mesh geometry and
+  display limits are unchanged for all three organoids.
+- Stage 1 extracts shared junctions and ordered polygon cycles, then optimises
+  junction positions with connectivity fixed. Each edge has two endpoints and
+  is straight in an injective local tangent chart. It is clipped into exact
+  surface-triangle pieces using barycentric interpolation. These are local
+  normal-section curves, not exact global geodesics. Whole-edge strip evidence,
+  flank subtraction and saturated samples reduce sensitivity to uneven wall
+  brightness. A tiny plotting-only normal offset avoids depth-buffer flicker;
+  exported curve coordinates remain on the original mesh.
+- Stage 2 evaluates explicit splits/merges. Splits insert two shared junctions
+  and a dividing edge, updating neighbouring cycles. Merges remove weak edges
+  and suppress resulting two-way junctions everywhere. Both current/proposed
+  local explanations are refitted; accepted changes must improve the objective.
+  Side counts are actual junction-to-junction counts. Split children must have
+  5–7 sides and broad plausible initial projected areas; moves cannot push an
+  already compliant neighbour outside 5–7. Added cells and unsupported edges
+  carry costs, and surrounding signal/quality must support inference. Surface
+  coverage and crossing checks veto invalid proposals. Search is local/bounded,
+  with unresolved regions retained rather than replaced by fallback geometry.
+- The 14-stage Plotly viewer exposes the original initialization (1–8), straight
+  edges at initial junctions (9), junction-fitted straight edges (10), topology
+  changes (11), actual side counts (12), added/removed edges (13) and unresolved
+  polygons (14). The camera is retained across stages/organoids. The first code
+  cell exposes both sets of fitting parameters. All proposals, including tested
+  endpoint-edge choices, score improvements and rejection reasons, are exported.
+- Current initial → final polygon counts: 346 → 364, 866 → 919, 796 → 830 for
+  A06_25/31/61. Accepted splits/merges: 19/1, 55/2, 37/3. Fractions with 5–7
+  sides improve from 89.3/85.6/90.8% to 97.3/95.6/97.8%. These are structural
+  diagnostics, not biological accuracy. All final surface paths/geometry pass
+  the implemented coverage and crossing checks. Remaining degree/support
+  problems stay visible. Full notebook execution takes about 173 seconds;
+  topology stages take about 16/54/37 seconds.
+- Artifacts: `exports/bcat_polygon_fitting/`, with NPZ/JSON/CSV/HTML stems
+  `day4p5_A06_25_01dd68f69411`, `day4p5_A06_31_6c0171a21cd9`,
+  `day4p5_A06_61_d96391fde03c`, plus summary, diagnostics, previews and validation.
+  Files preserve both fitting stages, exact curve pieces with source triangle
+  IDs, shared junction coordinates, polygon cycles, adjacency, support, side
+  counts, proposal logs, initialisation arrays and source/code hashes.
+- Area semantics: exported `tangent_area_um2` is an approximate projected area
+  used by the shape prior, not a measured curved cell area. The old label-mask
+  areas are not substituted for the new polygons. Exact surface-region clipping
+  and downstream biological area measurements remain deferred until the network
+  fit is satisfactory, as do nucleus assignment and Voronoi fallback.
+- Validation: 14 Bcat tests pass (eight preserved initializer/hybrid tests plus
+  six new polygon tests). New tests verify fixed connectivity, shared endpoints,
+  straightness in local charts while remaining on curved mesh triangles,
+  recovery of a deliberately erased membrane between known synthetic hexagons,
+  removal of an unsupported small-cell subdivision, and no inferred topology in
+  a uniform region. All seven notebook code cells execute without warnings.
+  Numerical notebook checks cover unchanged stage-1 cycles, exact on-surface
+  curve pieces, true side counts and positive accepted-proposal improvements.
+- Next action: inspect stages 8 → 10 → 11 on clear and imperfect regions,
+  then examine 12–14 and the proposal logs. Tune endpoint search, side-count
+  weight and inference evidence requirements from these comparisons. Confidence
+  remains heuristic, and the higher 5–7 fraction alone does not validate the
+  inferred cell identities or missing boundaries.
+- Final inspection/validation: all 42 live stage selections retain camera,
+  fields and legends; all 42 standalone HTML payloads reproduce their intended
+  plots. Nine previews were rendered and representative final/changed-edge
+  views inspected for all three organoids. Source-field hashes, code provenance,
+  notebook schema and saved widget state pass. Detailed evidence is in
+  `exports/bcat_polygon_fitting/validation.json`. No jobs remain running.
+
+### Bcat local anomaly refinement — 2026-12-11
+
+- Latest scope: add a third Bcat-only stage scrutinising locally longest edges,
+  cells around 1.5–2× their neighbours' area, and elongated polygons. The user
+  wants weak/missed junctions and short boundaries recovered; nucleus assignment
+  and Voronoi fallback remain deferred. This is separate from joint crypt/villus
+  representation work.
+- Added `segmentation/bcat_anomaly.py`: local physical-length comparisons,
+  neighbour-relative tangent areas, and filled-polygon moment aspect ratios.
+  Flags initiate evidence-gated off-centre split and merge/resplit searches.
+  Candidate sites search up to 2.4 µm beside existing edges, ranked by possible
+  third membrane arms. Reconnection is tried before adding cells. Short dividers
+  require an interior ridge above immediate flanks, observation/raw quality,
+  and fitted junction evidence. Shape alone cannot authorise an edit.
+- New hypotheses keep shared surface-straight curves, 5–7-sided children and
+  previously compliant neighbours. Old/proposed local models are refit and
+  compared with frozen local scale references. Base and shape contributions
+  are logged separately; only positive combined improvements pass. Surface
+  coverage, simple polygons and crossings are checked. Bounded shortlists and
+  round/neighbourhood limits are exported, including deferred targets.
+- Notebook 05 now exposes three stages and 20 Plotly views. New views 15–20:
+  long edges, oversized/elongated cells, tested weak dividers, refined network,
+  changed edges and remaining anomalies. `final_*` retains the earlier topology
+  result; `refined_*` stores stage three. All intermediate numerical arrays,
+  local ratios, screened candidates and decision reasons are exported under
+  `exports/bcat_anomaly_refinement/`. Older exports are preserved. Snapshot:
+  `exports/bcat_notebook_archive/2026-12-11_before_local_anomaly_refinement.zip`.
+- Validation so far: all 22 Bcat tests pass. New tests include neighbour-relative
+  outliers below the old absolute area threshold, aspect invariance to redundant
+  corners, shared off-centre junctions, weakened membrane recovery, replacement
+  of a wrong boundary without adding cells, no corrections in a uniform positive
+  field, and recovery of a 1.73 µm divider with <0.4 µm endpoint error after its
+  junction was flattened into a long edge. Earlier 14 tests remain unchanged.
+- Active run: `/tmp/run_bcat_anomaly_notebook.py` executes notebook 05 using the
+  SphericalHarmonics kernel. Next: finish all three organoids, inspect rendered
+  anomaly/candidate/refined views, verify all live/HTML selections and numerical
+  provenance, then record final metrics. Pilot data is only in `/tmp/anomaly_pilot`
+  and used superseded search settings; it is not the final result.
+- Full notebook execution completed in 608 s without cell errors. New review
+  stages took 72.5/208.9/173.1 s for A06_25/31/61. Accepted corrections: 12/45/34,
+  comprising splits 1/9/6 and reconnections 11/36/28. Polygon counts become
+  365/928/836; 97.8/97.0/98.3% have 5–7 sides. All final geometry checks pass.
+  Flags change 146→151, 398→391 and 290→287; oversized-cell flags fall 28→26,
+  80→74 and 48→44. Some long-edge/aspect flags increase as neighbourhoods change;
+  these are review cues, not biological error counts, and are not hidden.
+- Final artifact stems under `exports/bcat_anomaly_refinement/`:
+  `day4p5_A06_25_fcfedb0db84d`, `day4p5_A06_31_776509076e3f`,
+  `day4p5_A06_61_c2f02b78e7cd`. Notebook saved with outputs and widget state.
+  Next: finish viewer/provenance validation and inspect previews, then user
+  inspection of stages 15–20. Full-data corrections remain unvalidated against
+  biological ground truth; synthetic endpoint recovery does not establish that
+  each real correction is right.
+- Final validation completed: all 60 live widget selections retain camera,
+  intended overlays and colorbars; all 60 standalone selector payloads reproduce
+  their plots. Eighteen previews rendered; representative flags, candidates,
+  changed edges and final networks inspected across all three organoids. All
+  eight notebook code cells execute without warnings/errors. Saved widget state,
+  source/code hashes, exact on-surface curves and prior-stage equality pass.
+  The initial/straight/previous-final arrays are exactly unchanged from the
+  previous exports. Evidence: `exports/bcat_anomaly_refinement/validation.json`.
+  No jobs remain active. Next action is user inspection of stages 15–20 and the
+  accepted/rejected proposal tables; remaining anomalies and biological accuracy
+  require visual review before further fitting or cell/nucleus assignment.
+
+### Bcat polygon/nucleus overlay — 2026-12-11
+
+- Latest user direction: sideline the slow geometric anomaly-refinement stage;
+  its remaining failures can involve two adjacent wrong boundaries. Move toward
+  nucleus-to-patch assignment and nucleus-guided refinement later. **Current
+  request is visualization only:** projected nuclei colored by projection distance
+  on notebook 05's Bcat polygons. No assignment or new fitting implemented.
+- `RUN_ANOMALY_REFINEMENT=False` is now the default. Optional stage code and
+  earlier exports are retained. The viewer defaults to split/merge stage 11;
+  stages 15–20 are only offered when the optional refinement has actually run.
+  Skipping it also skips its diagnostics/exports and clears stale optional state.
+- Reuse notebook 03's existing projection caches, verifying source Bcat identity,
+  mesh vertices/faces, projection-code hashes, assigned-point coordinates and
+  distances. Same original-mesh projection, exact mapping to the subdivided
+  surface, cutoff and duplicate handling. Accepted nuclei: 349/1028/930;
+  rejected: 0/14/25. Shared distance scale 0–20 µm. Nuclei are not fitted to Bcat.
+- Extracted the existing vertex-point overlay into a shared plotting helper;
+  notebook 03 retains its original renderer behavior. Notebook 05 adds the
+  overlay on every stage, visibility and point-size controls, cell/vertex/distance
+  hover labels, camera persistence and separate colorbars. Standalone HTMLs get
+  matching controls. No geometry/projection implementation changed.
+- Snapshot: `exports/bcat_notebook_archive/2026-12-11_before_polygon_nuclei_overlay.zip`.
+  Current outputs will be under `exports/bcat_polygon_nuclei/`. Prior fitting
+  and refinement artifacts are preserved. Active notebook execution uses
+  `/tmp/run_bcat_anomaly_notebook.py` with refinement disabled; next action is
+  validate live/HTML overlay ordering, distances, controls, saved output and
+  optional-stage compatibility, then inspect representative renders.
+- Default notebook run completed in 148.4 s, all nine code cells executed. The
+  optional refinement was skipped. Current artifact stems under
+  `exports/bcat_polygon_nuclei/`: `day4p5_A06_25_eeb314321f59`,
+  `day4p5_A06_31_b805ec52a269`, `day4p5_A06_61_4489a39e2bf8`. Notebook outputs and
+  widget state are saved. Overlay validation/rendering is running via
+  `/tmp/validate_polygon_nuclei.py`; no numerical fitting/projection changes.
+- Viewer checks caught and fixed a FigureWidget batching issue that cleared
+  unchanged `customdata` while switching stages (lost hover IDs). Updates now
+  set absent payloads explicitly and retain unchanged arrays. The saved notebook
+  widget and HTMLs were refreshed from verified numerical caches with
+  `/tmp/refresh_polygon_nuclei_viewer.py`, without repeating numerical fitting.
+- Checked exact point coordinates, source-order IDs and distances (including a
+  synthetic unsorted/duplicate/rejected-point case), the unchanged notebook-03
+  renderer, all 42 default live selections and all 42 HTML stage payloads.
+  Camera, nucleus size, visibility and hover identity persist across selections.
+  All 18 optional anomaly-view overlays also pass using previous cached review
+  results; no refinement recomputation needed. Six previews rendered and
+  representative overlays/colorbars visually inspected for all three organoids.
+- Final saved-output/provenance validation passed after refreshing the widget:
+  all nine notebook code cells have outputs with no warnings/errors, widget
+  state is saved, source and plotting hashes match, and every prior numerical
+  fitting array and cached nucleus projection is unchanged. Detailed report:
+  `exports/bcat_polygon_nuclei/validation.json`. No jobs remain active.
+  Next action: user inspection of projected nuclei versus fitted patches;
+  nucleus-to-patch assignment and nucleus-guided refinement remain future work.
+
+### Independent nucleus-depth correction experiment — 2026-12-11
+
+- Latest request: implement the proposed correction in a new notebook, showing
+  original/corrected nuclei on the processed Bcat field **before any polygon
+  fitting**. Keep polygon and nucleus fitting independent, and keep runtimes
+  and checks lightweight. This runtime constraint applies to subsequent work.
+- Added `notebooks/bcat/06_nucleus_depth_correction.ipynb`,
+  `projection/nucleus_drift.py`, and `plotting/nucleus_drift.py`. No segmentation
+  or polygon code/data is imported. Uses cached 0–20 µm normal profiles plus
+  existing nucleus projections; no raw TIFF reads, gain recomputation, global
+  registration or cell assignment. Original nucleus/projection arrays stay fixed.
+- Local surface-chart images retain the actual mesh triangles. Start depth uses
+  a 3 µm averaged normal. Track background-subtracted Bcat texture outward in
+  ≤2 µm depth steps with normalized correlation, 0.5 µm translation sampling,
+  ≤1 µm per-step motion and ≤2 µm total physical correction. Require a distinct
+  correlation peak, positive improvement, forward/back consistency and stability
+  under a smaller patch. Missing/weak signal, converging depth coordinates,
+  ambiguous matches, uncertain starting directions and new near-collisions
+  abstain; duplicate-resolution shifts are retained. Corrections are continuous
+  points on original surface triangles, without vertex snapping.
+- One Plotly viewer with Original / Corrected / Both + shifts, preserved camera
+  and point size, original-position markers for moved points, and magenta surface
+  paths. Color retains original projection distance (0–20 µm). No polygon lines.
+  Per-nucleus reasons/match metrics exported; confidence is heuristic, not a
+  guarantee of cell identity. This is a neighbourhood texture-translation model,
+  not an estimate of each individual cell's full 3D shape or axis.
+- Focused validation only: three tests in `tests/test_nucleus_drift.py` ran in
+  0.031 s (translation sign, known depth transport/on-plane path with blank-field
+  abstention, missing-observation rejection). A 100-nucleus A06_31 pilot took
+  0.2 s. Final notebook took 6.25 s; full correction computations took
+  0.89/1.67/1.52 s for A06_25/31/61 and accepted 8/44/24 corrections. Maximum
+  applied shifts: 1.415/1.803/1.803 µm. Most remain unchanged, notably in shallow
+  or strongly converging normal-coordinate regions. No broad test suite or
+  exhaustive viewer matrix was run.
+- Artifacts: `exports/bcat_nucleus_drift/manifest.json`, summary CSV, compact
+  per-organoid correction NPZ/decision CSVs. Source identities and parameter/code
+  signatures invalidate correction caches when needed. HTML export is off by
+  default. Notebook is executed and saved. Next: one representative render and
+  control smoke check, then user inspection of the limited proposed corrections.
+- Completed the single A06_31 render and three-mode control smoke check: camera,
+  point size, nucleus identities and corrected coordinates persist. Fixed the
+  inherited standalone point-size menu so the optional view buttons are replaced
+  correctly; refreshed the saved notebook using cached corrections. No polygon
+  work or broad checks were run. Next action is user inspection of notebook 06's
+  proposed shifts; improving the local transport model is deferred until that
+  assessment. The notebook leaves most projections untouched by design.
+- Final saved notebook cache-hit execution took 1.74 s, with outputs/widget state
+  present. The refreshed preview is `exports/bcat_nucleus_drift/day4p5_A06_31_preview.png`.
+  No jobs remain active.
+
+### Relaxed nucleus-depth correction — 2026-12-11
+
+- Latest user request: relax the correction restrictions, including the maximum
+  shifted distance. Notebook 06 now exposes all thresholds in its first code cell.
+  Total correction cap is 5 µm (was 2), per-layer translation cap 2 µm (was 1),
+  minimum correction 0.25 µm. Translation sampling remains 0.5 µm.
+- Removed the blanket exclusion below 6 µm. Track toward the 4 µm target from
+  either side, except within 0.5 µm; clip depth bands to cached observations,
+  without extrapolating. Duplicate-resolved starting positions may now move.
+- Replace whole-neighbourhood geometry vetoes with individual pixel masks for
+  triangles whose depth Jacobian is ≤0.05. Require 60% valid overlap in the actual
+  matching patch; incomplete expanded search margins no longer reject a nucleus.
+  Normal alignment threshold is 0.6. Invalid surface charts still abstain.
+- Relaxed correlation/peak-margin/relative-texture thresholds to 0.4/0.002/0.015,
+  return-path tolerance to 1.5 µm, patch-size sensitivity to 2 µm, tangent residual
+  to 5 µm, and collision radius to 0.4 µm. Reduced displacement penalty to 0.003;
+  disabled the separate positive-improvement gate. These are permissive proposals
+  for visual inspection, not established biological corrections.
+- Three focused tests pass in 0.12 s, including shallow/inward transport, known
+  displacement beyond the old 2 µm cap, duplicate-resolved starts, partial geometry
+  masking and blank/missing-signal abstention. A 100-nucleus pilot took 1.26 s.
+  One fresh all-three notebook execution took 29.86 s; numerical runs took
+  5.81/11.60/9.60 s for A06_25/31/61. Accepted corrections: 256/654/480, up from
+  8/44/24. Median shifts 1.12/1.12/1.00 µm; maxima 4.72/4.96/4.96 µm.
+- Updated notebook saved with outputs/widget state. Current correction stems in
+  `exports/bcat_nucleus_drift/`: `day4p5_A06_25_14e109851dc9`,
+  `day4p5_A06_31_59989ab08539`, `day4p5_A06_61_ae1aa3d4311f`; manifest and summary
+  identify this run. Earlier caches remain available. No raw TIFF reads or polygon
+  fitting; original nuclei/projections and processed Bcat background remain fixed.
+- Of 2307 projected nuclei, 1390 move; most remaining cases have negligible drift
+  (515) or lie near the target depth (251). Only two are rejected by the initial
+  local geometry-coverage check. Next action: inspect relaxed shifts in notebook
+  06, especially their direction and the larger displacements, before cell fitting.

@@ -689,3 +689,675 @@ Evaluation now revalidates observed-target cache signatures and supports separat
 the cached preparation and three evaluation tests passed. reports/joint_organoid/
 provenance.json records both Git HEADs/dirty states, GPU/environment and dataset,
 result and report fingerprints. No commit, push or publication was performed.
+
+2026-12-10 — Bcat volume inspection (separate from joint morphology modelling)
+----------------------------------------------------------------------------
+The user supplied `../NicoleData/20261209_Bcat` for three organoids and initially
+requested alignment, a 10 µm surface-shell projection, and membrane-based cell
+areas/adjacency. The latest instruction explicitly narrows the current task to
+visualizing the field first; projection and segmentation algorithms are deferred.
+
+- Executed notebook: `notebooks/inspect_bcat_field.ipynb`. It opens all TIFFs
+  read-only with memory mapping and provides XY/XZ/YZ slice controls, Bcat/DAPI
+  overlay, contrast/gamma controls, optional supplied organoid-label contours,
+  and depth montages. Plotting is in `src/organograph/plotting/fluorescence.py`.
+  Optional viewer dependencies are declared under `fluorescence` in pyproject.
+- Source Bcat shapes (ZYX): organoid 25 = (140, 485, 418), 31 = (153, 848, 741),
+  61 = (156, 798, 885). Bcat/DAPI are uint16; labels are uint32. Each sample's
+  three files have matching shapes. Clear membrane-like patterns are visible;
+  axial detail and intensity vary with depth. Neighboring structures are also
+  visible in the fluorescence crops.
+- TIFF metadata reports QYX (unspecified page axis), shape only, with no
+  physical spacing or crop origin. Pages are explicitly interpreted as Z for
+  inspection. Matching meshes exist in the 20250929 day4p5/A06 source tree,
+  but physical calibration and mesh registration are NOT established. Views
+  use voxel coordinates and explicitly uncalibrated panel aspect. Asked the
+  user for XY/Z voxel spacing; no answer received at this checkpoint.
+- Saved previews and source-file metadata:
+  `exports/bcat_inspection/` (three orthogonal PNGs, three depth montages,
+  sample-25 channel overlay, and metadata.json). These are Git-ignored derived
+  artifacts. Original TIFFs, meshes, graphs and cell tables are unchanged.
+- Validation: all six notebook code cells executed without errors using
+  `/home/fmoller/miniforge3/envs/organoid-mesh/bin/python` (this environment
+  already has tifffile; organoid-gnn currently does not). Notebook schema,
+  compilation and diff-whitespace checks passed. Viewer callback smoke checks
+  covered all samples/channels, axis endpoints, switching sample dimensions,
+  contrast, gamma, label and crosshair controls. Figures were visually inspected.
+  Jupyter needed local-socket sandbox escalation; disabling widget-state capture
+  initially triggered an nbclient Output-widget error, resolved by enabling it.
+  No processes remain running and no environment packages were installed.
+- Next action: inspect the notebook together; obtain physical spacing/crop
+  conventions before claiming mesh alignment. Await the user's instruction
+  before resuming the 10 µm projection or cell segmentation work.
+
+2026-12-10 dependency follow-up: the user encountered `ModuleNotFoundError:
+tifffile` when running the viewer. Installed `tifffile==2026.3.3` (the version
+already used in organoid-mesh) into organoid-gnn with `pip --no-deps`; no other
+packages were changed. Updated the notebook's instructions and default kernel
+to organoid-gnn. Verified read-only access to all three Bcat TIFFs and successfully
+re-executed all six notebook code cells in organoid-gnn. No processes remain
+running. Scope and calibration limitations remain unchanged.
+
+2026-12-10 active-kernel correction: the user still saw the import error.
+Read-only inspection of host notebook processes found both running kernels in
+`/home/fmoller/miniforge3/envs/SphericalHarmonics/bin/python` (Python 3.10), where
+tifffile was absent. Installed the compatible `tifffile==2025.5.10` into that
+environment with `pip --no-deps`. Verified the notebook's complete setup cell,
+read-only loading of all three Bcat TIFFs, and Bcat/DAPI/overlay rendering in
+SphericalHarmonics. The earlier organoid-gnn installation remains verified.
+The notebook now prints its interpreter before importing dependencies and lists
+all three supported environments. No source data or other packages changed.
+
+2026-12-10 mesh/label slice comparison: the user requested loading the matching
+outer mesh and overlaying its sections on the volume. This authorizes alignment
+inspection; membrane projection and cell-area/adjacency algorithms remain deferred.
+
+- Loaded the original 25/31/61 VTP meshes from
+  `../NicoleData/20250929/fractal_output/day4p5/r0.zarr/A/06/0_fused_zillum_registered/meshes/nnorg_linked_corrected_smooth_multi_annotated_class_projection/`.
+  The dataset `Readme.txt` documents corrected labels, seven smoothing passes,
+  and disconnected-component removal during mesh generation.
+- Added exact triangle/plane sections through VTK in
+  `src/organograph/mesh/slices.py`; plotting remains in the existing plotting
+  package. The notebook now compares amber label contours with dashed cyan mesh
+  sections at crop midpoints, 25/50/75% of each axis, and eight XY depths, plus
+  interactive independent mesh/label toggles with Bcat, DAPI or their overlay.
+- No TIFF calibration was found. All three organs use the SAME provisional
+  conversion (Z,Y,X)=(0.600,0.218,0.218) mesh units per voxel, origin zero.
+  This is inferred from bounds and contour agreement, not independent acquisition
+  metadata. No fitted translation, rotation, deformation or extra smoothing was
+  applied. Plots remain in voxel coordinates. Original mesh geometry is intact.
+- Visual findings: external contours follow each other closely over much of
+  all three organs, with local differences more conspicuous in axial/cap views.
+  The mesh is smoother and has no lumen-facing contour. Disconnected-looking
+  profiles in 2D can belong to protrusions connected elsewhere in 3D. No calibrated
+  numerical registration-error claim is made; residual offsets may reflect both
+  the provisional conversion and source mesh processing.
+- Artifacts: `exports/bcat_inspection/*_mesh_orthogonal.png`,
+  `*_mesh_slices_{25,50,75}pct.png`, `*_mesh_depths.png`, and
+  `mesh_comparison_metadata.json` (exact paths, mesh SHA256 hashes, conversion and
+  its provisional status). Executed notebook remains
+  `notebooks/inspect_bcat_field.ipynb`.
+- Validation: three anisotropic translated-box section tests passed, including
+  axis mapping, perimeter, no intersection outside the mesh and unchanged input
+  coordinates. All 11 notebook code cells executed in SphericalHarmonics. Viewer
+  smoke checks passed all three samples, all axis endpoints, channels and both
+  contour toggles. Notebook schema, Python compilation and diff-whitespace checks
+  passed; comparison figures were visually inspected. No jobs remain running.
+- Next action: review the overlay together and confirm acquisition spacing/origin
+  before interpreting small differences in physical units or projecting a 10 µm
+  shell. Restart the notebook kernel after code updates to load the new controls.
+
+2026-12-10 Bcat surface-projection experiment: the user authorized a NEW notebook
+projecting the outer 5, 10 and 20 µm of Bcat and displaying rotatable Plotly meshes.
+Cell segmentation, cell areas and adjacency remain outside the current task.
+
+- Executed notebook: `notebooks/project_bcat_to_surface.ipynb`. Reusable
+  numerical code: `src/organograph/projection/volume.py`. The new
+  `plot_surface_projection_layers` in `src/organograph/plotting/fluorescence.py`
+  reuses `plot_organoid_mesh` for side-by-side Plotly meshes. A dropdown switches
+  maximum, mean and observed-depth fraction with shared scales across depths
+  and persistent camera views. Standalone HTML viewers work offline.
+- Definition: sample v - t*n along outward-normal negatives, with 0 <= t <= d
+  for d=5/10/20 µm, step 0.25 µm, trilinear intensity interpolation and nearest
+  label sampling. Validate closed/coherent mesh winding and orient a local copy.
+  Samples must be inside the mesh/image and, by default, the supplied organoid
+  label. Skip initial mesh/mask gaps, then stop permanently at the first tissue
+  gap/exit. Do not jump across the lumen into a second wall. Mean is a trapezoidal
+  line integral divided by observed length; missing values remain NaN. This is
+  a normal-line projection, not a volume-weighted nearest-surface shell integral.
+- Same provisional (Z,Y,X)=(0.600,0.218,0.218) µm/voxel and zero origin as the
+  comparison notebook; acquisition calibration remains unconfirmed. One linear
+  subdivision increases sampling to 71,994/71,998/71,998 vertices. Verification
+  found exactly unchanged original vertices, zero distance of new vertices to
+  the original piecewise-linear surface, and zero area change for organoid 25.
+  No original mesh is modified or normalized. SUBDIVISIONS=0 uses native vertices.
+- All three organs were computed in SphericalHarmonics (~33/35/32 seconds).
+  Every vertex has at least one valid sample at every depth. Median observed
+  lengths are 4.75 µm for d=5, 9.75 for d=10, and 19/19.5/19.5 for d=20.
+  Coverage varies locally; it is available in hover and as a separate field.
+  Deeper maximum projections visibly introduce additional bright crypt signal.
+  These visual patterns are not yet validated cell boundaries.
+- Artifacts: `exports/bcat_surface_projection/`, with coverage.csv, manifest.json,
+  NPZ caches, standalone HTML, and preview PNGs. Current cache/viewer stems:
+  `day4p5_A06_25_72203dd722de`, `day4p5_A06_31_f27feee45de4`,
+  `day4p5_A06_61_1c05ea158e2b`. Cache identities include configuration, source
+  TIFF/mesh SHA256 hashes, projection and normal-helper code hashes. Altered
+  configurations produce separate cache files. Inputs remain read-only.
+- Validation: seven new projection tests cover anisotropic XYZ/ZYX mapping,
+  fractional interpolation of integer images, analytic linear-field mean/max,
+  irregular depth endpoints, reversed winding, initial mask gaps, no resumption
+  across a lumen, mesh exits, missing/out-of-image data and rejection of open
+  meshes. Together with three mesh-section tests: 10 passed. Real-data maxima
+  are monotonic across depths, means do not exceed maxima and coverage is in
+  [0,1]. All four notebook code cells executed successfully in SphericalHarmonics;
+  cache replay also passed. Plotly dropdown states were applied and rendered,
+  all three organs' previews visually inspected, and the final initial camera
+  framing adjusted to contain whole branched organs. Notebook schema, Python
+  compilation and diff-whitespace checks passed. No jobs remain running.
+- Next action: inspect and rotate these projected fields with the user, confirm
+  acquisition calibration, and agree on projection choices before any cell
+  boundary/area/adjacency algorithm. No publication or source-data edits occurred.
+
+2026-12-10 selectable Bcat projection band: the user requested minimum/maximum
+distance controls and switching the displayed organoid to A06_31.
+
+- Updated and executed `notebooks/project_bcat_to_surface.ipynb` with A06_31
+  as the only default organoid. The primary view is now a rotatable Plotly
+  FigureWidget with separate minimum/maximum inward-depth sliders (0–20 µm,
+  step 0.25 µm, initially 0–10 µm), a maximum/mean/coverage dropdown, and an
+  optional auto-contrast checkbox. Updates retain the current camera. Crossing
+  either endpoint moves the other to preserve a nonempty interval. Fixed
+  contrast uses profile-derived limits shared by bands and intensity statistics.
+- Added `reduce_surface_profiles` in `projection/volume.py` and
+  `surface_projection_band_widget` in the existing plotting package. Cached
+  normal profiles are reduced only within [minimum, maximum]; coverage divides
+  by that band's width. Non-grid endpoints interpolate between observed samples,
+  without extending into missing intervals. The original permanent stop at the
+  first tissue exit still applies, even for a minimum beyond that exit. Missing
+  faces remain gray. Source data, geometry and calibration are unchanged.
+- Installed `anywidget==0.11.0` and its `psygnal==0.17.0` dependency in the user's
+  SphericalHarmonics environment for Plotly 6 FigureWidget; existing packages
+  were not upgraded. Added anywidget to the `fluorescence` optional dependency
+  group. Live distance controls require a running kernel; the retained standalone
+  HTML supports the original cumulative comparison and statistic dropdown.
+- Cached A06_31 profiles (71,998 vertices × 81 offsets) in
+  `exports/bcat_surface_projection/day4p5_A06_31_798c6aa71908.npz`, computed in
+  33.3 seconds. Its matching HTML remains available for reference. Separate
+  `band_profiles_manifest.json` and `band_profiles_coverage.csv` preserve the
+  prior three-organoid manifests. Previous caches/viewers remain on disk.
+  Preview PNGs: `day4p5_A06_31_band_0_10_max_preview.png`,
+  `day4p5_A06_31_band_5_10_max_preview.png`, and
+  `day4p5_A06_31_band_5_10_mean_preview.png` in the same export directory.
+- Validation: 17 projection/section tests passed, including new band exclusion,
+  endpoint interpolation, missing intervals and invalid-limit cases. All five
+  notebook code cells executed in SphericalHarmonics, with saved widget state.
+  Real-data callbacks checked 0–5, 5–10, 10–20, 0.3–1.7 and 19.75–20 µm across
+  all three statistics, missing-face assignment, both endpoint-crossing cases,
+  contrast toggles and retained camera state. Band callbacks took 0.126–0.358 s
+  (kernel-side; frontend latency not measured). Cumulative numeric arrays match
+  the previous A06_31 cache. Static renders were inspected; notebook schema,
+  Python syntax and diff-whitespace checks passed. No jobs remain running.
+- Next action: run the notebook in SphericalHarmonics to use the live controls,
+  inspect useful depth bands with the user, and confirm acquisition calibration.
+  Cell segmentation, areas and adjacency algorithms remain deferred.
+
+2026-12-10 voxel-to-vertex Bcat comparison: the user requested a NEW notebook
+comparing nearest-vertex voxel assignment with normal projection for the 3–5 µm
+band, with the two fields unwrapped and plotted side by side. A06_31 remains
+the selected organoid; cell segmentation/areas/adjacency remain deferred.
+
+- Created and executed `notebooks/compare_bcat_projection_methods.ipynb` in
+  SphericalHarmonics. It displays separate maximum and mean comparisons on the
+  SAME 2D atlas, with pooled color limits per pair and gray missing faces.
+  Original notebooks, source meshes, TIFFs and graph data are unchanged.
+- Added `projection/voxel.py`: stream eligible raw voxel centers, assign each
+  exactly once to its closest mesh vertex with a bounded cKDTree query, retain
+  distances 3–5 µm, and require the matching organoid label and mesh interior.
+  Mesh winding determines inside/outside; no normal directs voxel assignment.
+  Band distance is explicitly to the nearest VERTEX, not a triangle. Maximum
+  and arithmetic/voxel-volume mean are stored with contribution counts and
+  mean vertex/triangle distances. No interpolation, smoothing or hole filling
+  is applied to voxel intensities. Exact diagnostic triangle distance is
+  measured from the closest point returned by libigl; fast-winding signed
+  distance magnitude itself is approximate and is used only for the sign.
+- Normal projection reuses the previous profile cache after source/code,
+  calibration and geometry checks, with a recomputation fallback. Both methods
+  use the identical 71,998 vertices/143,992 faces and provisional calibration.
+  The notebook explains their distinct distance rules, sample populations,
+  averaging weights, and first-exit versus independent-voxel eligibility.
+- Added `mesh/unwrap.py` and `plot_surface_atlas_comparison` in the existing
+  plotting package. Installed `xatlas==0.0.11` in SphericalHarmonics and declared
+  the optional `surface-unwrapping` dependency. The cut atlas has 15 patches,
+  74,407 display vertices (seam duplicates), and exactly all source triangles.
+  No flipped/collapsed triangles were detected within patches. Relative area
+  ratios at the 5th/50th/95th percentiles are 0.789/1.013/1.223; UV areas and
+  distances are not physical measurements. Both panels share the same seams.
+- Results: 3,310,261 voxels assigned in 31.0 seconds; 99.506% of vertices and
+  99.482% of complete-face physical area observed, versus 99.989%/99.981% for
+  normal profiles. Median support is 41 voxels versus 9 normal samples (2 µm
+  observed path). On 71,635 jointly observed vertices, Pearson correlations
+  are 0.9426 for maximum and 0.9884 for mean. Broad membrane patterns agree;
+  voxel maxima tend to be brighter (median difference +178.96 intensity units),
+  while mean differences are smaller (median +3.77). This is not a validation
+  of improved biological accuracy or proof of normal instability. Per-vertex
+  mean vertex-minus-triangle distances have median 0.0183 µm and p95 0.0411 µm.
+- Artifacts: `exports/bcat_projection_comparison/`, projection/cache stem
+  `day4p5_A06_31_3_5um_a4b65277e385`, atlas cache
+  `day4p5_A06_31_atlas_d2d9417717fd.npz`, `_max.png/.pdf`, `_mean.png/.pdf`,
+  `_support.csv`, `_comparison.csv` and `_manifest.json`. Cache identities
+  include source/configuration/code hashes and xatlas version for the atlas.
+- Validation: 24 projection/section tests plus one atlas correspondence test
+  passed. New tests cover independent anisotropic box enumeration, raw-value
+  aggregation, label filtering, exterior voxels inside the mesh bounding box,
+  reversed winding, batch invariance, no image overlap, invalid bands, and
+  exact scalar/face preservation through seam duplication. Real-data bounded
+  queries reproduce the unrestricted trial's max/mean/count arrays exactly.
+  All six notebook code cells executed; both comparison renders were inspected.
+  Python syntax, notebook schema and diff-whitespace checks passed. No jobs
+  remain running.
+- Next action: review the paired 2D fields with the user and decide whether
+  nearest-vertex aggregation merits further investigation. Confirm acquisition
+  calibration before interpreting distances or considering cell-area inference.
+
+2026-12-10 binary patch overlays: the user requested binarizing the two
+projections by their patch medians and overlaying the matching unwrapped patch.
+
+- Added a primary "Binary overlay of one patch" section to
+  `notebooks/compare_bcat_projection_methods.ipynb`, with patch 1–15 and mean/max
+  selectors. Default: A06_31, 3–5 µm, patch 1, mean. The saved widget includes
+  its initial rendered image; changing controls requires a live kernel.
+- Added `binarize_surface_patch`, `plot_binary_patch_overlay` and
+  `binary_patch_overlay_widget` to the existing plotting module. Each projection
+  uses its OWN median over finite, unique original vertices in the chosen
+  patch; seam duplicates and vertices outside the patch do not affect it.
+  Strictly above the median becomes 1; below/equal becomes 0. Missing values
+  stay NaN and are excluded from median/agreement calculations. Original
+  intensities and geometry are unchanged.
+- Overlay colors: white = both 0, cyan = normal only 1, magenta = voxel only 1,
+  black = both 1, gray = missing in either. Vertex categories are drawn as flat
+  regions within triangles, without interpolation or smoothing of the masks.
+  Binary agreement uses jointly observed unique vertices, not UV patch area.
+- Added an export cell for the current widget selection: PNG/PDF plus an NPZ
+  containing both masks, source vertex IDs, thresholds and provenance. Initial
+  artifacts use stem
+  `exports/bcat_projection_comparison/day4p5_A06_31_3_5um_a4b65277e385_patch01_mean_binary`.
+  Patch-1 mean medians are 1760.58638 (normal) and 1803.6 (voxel), with 96.1%
+  binary agreement on 13,042 jointly observed vertices.
+- Validation: analytical checks covered independent medians, patch locality,
+  ties, missing/all-missing fields, duplicate seam vertices, discrete categories
+  and unchanged inputs. All 15 patches × mean/max passed real-data threshold
+  and widget-render checks; all eight notebook code cells executed successfully
+  in SphericalHarmonics. Saved selectors reset to patch 1/mean. Preview visually
+  inspected; notebook schema, syntax and whitespace checks passed. No jobs remain.
+- Next action: inspect binary disagreements with the user. This display
+  threshold does not introduce a cell segmentation or adjacency algorithm.
+
+2026-12-10 signal-started mean voxel projection (complete): the user chose MEAN
+and voxel projection only for future inspection, and requested all three organs
+in a new Plotly notebook. After clarification, the averaging band is first
+detected signal through TWO µm farther inward, with three controls: initial
+search depth, maximum allowed start depth, and inward extent. This supersedes
+the initially considered fixed end at 5 µm. Defaults are 0/20/2 µm; both actual
+bounds move together. No signal in the allowed range means an empty projection,
+not a fabricated or clamped start. A late start may exceed the old 5 µm endpoint.
+
+- Implemented `project_signal_started_voxel_mean` and per-Z background
+  threshold estimation in `projection/voxel.py`. Current detection heuristic:
+  background median + 3 × 1.4826 × MAD from label-zero samples, XY clearance
+  2 µm; first 0.5 µm depth bin containing at least two above-threshold voxels,
+  with onset at its shallowest signal voxel. All settings are exposed; one
+  signal voxel gives a literal first threshold crossing. Thresholds locate the
+  start only; all raw intensities in the following 2 µm are averaged.
+- Created `notebooks/project_bcat_signal_started_voxels.ipynb`, with the three
+  main controls, threshold overrides, diagnostics and cache provenance. Added
+  `plot_signal_started_voxel_mean` to existing plotting code; its Plotly dropdown
+  offers mean intensity, detected start depth and contributing voxel count.
+- Validation: 33 projection/section tests passed, including delayed
+  starts, moving endpoints, no signal, maximum-start exclusion, configurable
+  initial search depth, below-threshold samples retained after onset, per-Z
+  thresholds, two-voxel support, batch invariance, anisotropic translated
+  coordinates, unchanged inputs and background fallback. A late start's end
+  was explicitly tested beyond the maximum allowed start, retaining its full
+  requested thickness. All five notebook code cells executed in SphericalHarmonics
+  from the completed caches; three embedded Plotly views and standalone HTMLs
+  were saved. All mean/start/count dropdown states were checked with retained
+  cameras; missing/all-missing rendering passed, and real-data mean/start
+  previews were rendered with all three mean fields visually inspected.
+- Completed cache/viewer stems in `exports/bcat_signal_voxel_projection/`:
+  `day4p5_A06_25_e2f7c115e758`, `day4p5_A06_31_d01868509e3f`, and
+  `day4p5_A06_61_42d064b1cb86`. Numerical runs took 168.2/225.4/216.9 seconds.
+  Additional artifacts: `manifest.json`, `projection_summary.csv`,
+  `background_thresholds.png`, and each organoid's `_mean_preview.png` and
+  `_start_preview.png`. The manifest records sources, configuration, per-Z
+  thresholds and implementation hashes. Mean color limits are shared across
+  organs (812.20–6521.58 raw intensity, display clipping only).
+- Results for 25/31/61: detected vertices 97.683%/99.947%/99.268%; median starts
+  0.454/0.430/0.510 µm; p95 starts 2.648/1.310/2.025 µm. Starts deeper than the
+  old 5 µm endpoint occur at 1.781%/0%/2.600% of vertices and receive a moving
+  2 µm averaging band. Median starts in the upper 20% of mesh Z coordinates
+  are 1.135/0.935/0.794 µm. No background slices required interpolation.
+  Missing values are explicit and detection remains an adjustable heuristic,
+  not calibrated biological ground truth. Physical calibration is provisional.
+- Execution recovery: the original notebook runner terminated after its first
+  cache, but its owned kernel continued the numerical loop. All three caches
+  completed, that kernel was shut down and verified exited, and a fresh kernel
+  successfully replayed the notebook. No task jobs remain running. Syntax,
+  notebook-schema and whitespace checks passed. Source data remain read-only.
+- Next action: inspect all three rotatable fields with the user, particularly
+  start-depth and low-support regions, and tune the exposed three depth controls
+  or signal threshold if needed. Mean voxel projection is the agreed default;
+  cell segmentation/areas/adjacency remain deferred.
+
+2026-12-10 quick projection timing comparison: the user is reconsidering the
+projection scheme and requested a speed check. No scheme or notebook was changed.
+
+- Fresh, single-run comparison in SphericalHarmonics on A06_31: 71,998 vertices,
+  fixed 3–5 µm band, same source mesh/label/calibration, normal step 0.25 µm.
+  Images and labels were copied into RAM before timing; loading, plotting and
+  cache serialization were excluded. Both existing implementations performed
+  their normal validation, geometric queries, filtering and reductions.
+- Normal projection plus band reduction: 18.808 s. Distance/nearest-vertex
+  voxel projection: 30.116 s. Distance took 1.601 times as long (normal about
+  38% less time). Normal sampling evaluated 1,511,958 points across 0–5 µm,
+  retaining its first-exit rule before reducing 3–5; distance projection searched
+  24,977,198 candidate voxels and retained 3,310,261. Both outputs matched the
+  earlier comparison arrays. This measures the current implementations for a
+  fixed band, not equivalent signal-onset-aware implementations.
+- Timing/provenance artifact:
+  `exports/bcat_projection_comparison/projection_timing_A06_31.json`.
+  The user's active signal-started notebook was read back with controls 3/10/2
+  µm; preserve these user edits. Its newer cached distance runtimes are
+  101.34/121.58/118.04 s for 25/31/61, but these include a deeper adaptive search
+  and are not directly comparable to the fresh fixed-band timing.
+- No jobs remain running. Next action: user decides whether to change scheme;
+  implementing signal-start detection along normals has not yet been requested.
+
+2026-12-10 signal-started mean normal projection (complete): the user chose
+normal sampling and clarified the three depth controls. This supersedes the
+voxel method as the preferred projection for subsequent inspection.
+
+- Exact rule: skip at least `MIN_START_DEPTH_UM` from the mesh, find the first
+  above-threshold normal sample in the inclusive interval from minimum to
+  `MAX_START_DEPTH_UM`, then average the following `INTEGRATION_DEPTH_UM`.
+  There is no additional skip after delayed signal detection. No signal in the
+  search range means missing data. Maximum start bounds the start only, not the
+  integration end. Preserved the user's latest values: **3 / 10 / 2 µm**.
+  Thus normal signal at 3 averages 3–5; delayed signal at 6 averages 6–8;
+  signal exactly at 10 averages 10–12; signal only beyond 10 is excluded.
+- Added `projection/normal_signal.py`, reusing the existing normal sampler.
+  Trilinear intensity interpolation, 0.25 µm sampling, exact search endpoints,
+  outward area-weighted normals, leading label-gap allowance and permanent
+  first-exit termination are retained. The per-Z background threshold is
+  interpolated at each sample's Z coordinate; detection uses the literal first
+  sample strictly above threshold. All valid intensities after onset, including
+  dim samples, enter the trapezoidal line mean. Coverage reports observed /
+  requested integration length; no signal or zero observed length gives NaN.
+- New executed notebook: `notebooks/project_bcat_signal_started_normals.ipynb`.
+  Three main depth controls, threshold overrides, shared intensity limits,
+  provenance caches and diagnostics are included. Added
+  `plot_signal_started_normal_mean` to the plotting package, sharing the Plotly
+  implementation with the preserved voxel plotting interface. Dropdown views:
+  mean intensity, detected start depth and observed integration coverage.
+  Hover exposes actual start, requested end, sampled length and coverage.
+- Completed cache/HTML stems in `exports/bcat_signal_normal_projection/`:
+  `day4p5_A06_25_3d42a5afdd7d`, `day4p5_A06_31_ba85691e5db6`, and
+  `day4p5_A06_61_dd73fb27d971`. Numerical runs took 22.71/22.19/21.61 seconds.
+  Additional artifacts: `manifest.json`, `projection_summary.csv`,
+  `background_thresholds.png`, mean previews for all three and start/coverage
+  previews for A06_31. Raw normal profiles are retained in the NPZ caches.
+- Results for 25/31/61: finite mean at 96.308%/99.989%/98.787% of vertices;
+  all detected bands have the full requested 2 µm available. Median starts are
+  3 µm for all three; p95 starts are 5.75/3.00/6.25 µm. Starts beyond 5 µm
+  occur at 5.721%/0%/6.984% of vertices. No background slices required
+  interpolation. Shared display limits are 808.53–6979.49 raw intensity.
+  Signal detection remains an adjustable heuristic; physical calibration
+  remains provisional, using the previously recorded spacing and zero origin.
+- Validation: 45 relevant projection/section tests passed (12 new normal
+  cases), including delayed starts without extra skip, inclusive maximum,
+  missing signal, dim integration samples, gaps, off-grid integration ends,
+  equal search bounds, per-Z thresholds, translated anisotropic volumes and
+  unchanged inputs. All five notebook code cells ran in SphericalHarmonics.
+  Independent real-data checks verified every first crossing and 100 means
+  per organoid; all dropdown states preserved cameras, the all-missing view
+  and previous voxel plotting interface worked. Rendered views were inspected;
+  notebook schema, syntax and whitespace checks passed. No jobs remain running.
+- Next action: inspect the three normal-projected fields with the user and
+  adjust depth controls or detection thresholds as needed. Cell segmentation,
+  cell areas and adjacency algorithms remain deferred.
+
+2026-12-10 local Bcat binarization (complete): the user requested the first
+boundary-detection step, accounting for uneven illumination. Their proposed
+later fitting priors are 5–7-sided cell polygons and approximately straight
+edges determined by corners. Those priors and gap repair are not applied by
+this binarization stage.
+
+- Created and executed `notebooks/binarize_bcat_surface.ipynb` for all three
+  organoids. It loads the latest normal-projection manifest/caches (currently
+  3/10/2 µm), preserving the TIFFs, projection arrays and geometry.
+- Added reusable numerical functions in `projection/binarize.py`: bounded
+  mesh-edge shortest-path neighborhoods, barycentric-area-weighted local
+  percentiles, and a separate fast threshold operation. Defaults: radius 8 µm;
+  local percentiles 10/50/90; threshold halfway between the 10th and 90th;
+  relative contrast (q90-q10)/q50 at least 0.10. Strictly above threshold is 1;
+  ties and low-contrast/flat neighborhoods are 0. Require 10 observed neighbors
+  and 50% observed neighborhood area. Missing/insufficient support stays NaN.
+  Neighborhoods follow surface connectivity rather than Euclidean proximity
+  across folds. Mesh-edge distances approximate intrinsic distances, retaining
+  the provisional calibration. No fixed foreground fraction is imposed.
+- Plotting lives in `plotting/binarization.py`, reusing the existing mesh
+  plotting helper. Each organoid has raw/binary Plotly panels: black=1,
+  white=0, gray=unknown. The live widget exposes organoid, radius, threshold
+  fraction and minimum relative contrast with an explicit Apply button.
+  Threshold changes reuse statistics; new radii compute new neighborhoods.
+  Both widget and offline HTML link cameras; applied updates retain the pose.
+  An export cell saves the currently applied selection with provenance.
+- Artifacts in `exports/bcat_local_binarization/`: statistics caches, binary
+  NPZs with original mesh/projected mean/local diagnostics, offline HTMLs,
+  comparison previews, `manifest.json` and `binarization_summary.csv`.
+  Binary stems: `day4p5_A06_25_f1031c94095c_binary`,
+  `day4p5_A06_31_7caa65aca07b_binary`, and
+  `day4p5_A06_61_31dbbc3ab709_binary`. Initial selected widget export:
+  `day4p5_A06_31_81bff2b5ca32_selected`.
+- Neighborhood runs took 15.23/12.81/11.68 seconds for 25/31/61. Bright
+  fractions of classified surface area are 34.57%/33.43%/31.79%; unknown
+  fractions of total area are 3.724%/0.0063%/1.577%. These masks are candidate
+  membrane evidence and retain visible noise and gaps for later modelling.
+- Validation: 12 focused tests passed, including surface connectivity,
+  physical scale and batch invariance, area-weighted percentiles, missing and
+  insufficient support, ties, uniform/noisy regions and unchanged inputs.
+  A synthetic spatially varying illumination check retained 97.53% of the
+  reference classifications in the interior. All three real-data masks obey
+  the recorded rule. Plotly previews were inspected; widget threshold,
+  organoid and radius updates, bidirectional camera linking and all-missing
+  rendering passed. A camera reset during updates and a widget NaN-serialization
+  warning were fixed before refreshing the executed notebook. All seven code
+  cells completed in SphericalHarmonics without errors or warnings; schema,
+  syntax, JSON and whitespace checks passed. No task jobs remain running.
+- Next action: inspect/tune the local masks with the user before implementing
+  missing-boundary repair and corner/polygon fitting with the proposed priors.
+
+2026-12-10 retain weak projection measurements and enable live threshold tuning
+(complete): the user reported extra gray regions relative to the original
+fixed 3–5 µm normal projection, and requested more permissive interactive
+binarization after fixing that discrepancy.
+
+- Diagnosis: strict onset detection was converting measured weak profiles to
+  NaN whenever no sample crossed its background threshold. For 25/31/61,
+  adaptive missing counts were 2658/8/873 versus 11/8/6 in the fixed 3–5 band.
+  The lost 2647/0/867 vertices had actual measured intensities in that band.
+  A06_61's old notebook cache gives exactly the same fixed-band means as the
+  newer cached profiles, with identical vertices/faces. The old widget also
+  defaults to max rather than mean, affecting brightness but not explaining
+  these extra missing values. Its user-edited settings were preserved.
+  Evidence: `exports/bcat_signal_normal_projection/missing_signal_diagnosis.json`.
+- Added explicit `no_signal_policy="minimum_band"` to the normal notebook:
+  detected starts retain their original shifted bands; failed detection falls
+  back to measured [minimum start, minimum start + integration depth], currently
+  3–5 µm. No deeper fallback or filling is used. Truly absent/zero-length
+  measurements remain NaN. `fallback_used` and status code 3 identify retained
+  weak measurements independently of `signal_found`. The library also retains
+  the old opt-in/default `"missing"` policy for compatibility. This supersedes
+  the notebook's earlier rule equating no detected onset with no measurement.
+- All detected-start results remain unchanged; all fallback means match the
+  fixed 3–5 band. Missing counts now match 11/8/6. Refreshed normal notebook,
+  HTMLs, diagnostics and schema-v2 caches with stems
+  `day4p5_A06_25_7014e10fb5a0`, `day4p5_A06_31_72e6b6863435`, and
+  `day4p5_A06_61_e3ac8cb55ab2`. Plotly exposes selected start, integration
+  coverage and shallow-fallback views; hover also identifies the fallback.
+- Moved the binarization widget ahead of the default three-organ comparison
+  plots. Threshold and contrast controls now update on release, with 0.01
+  increments; radius edits remain pending until Recompute neighborhood.
+  Organoid changes apply automatically, both cameras remain linked, and field
+  updates retain the pose. The contrast veto is now an explicit checkbox,
+  initially off. Gentler notebook defaults: threshold fraction 0.30 and
+  minimum relative contrast 0.0. Initial widget organoid is A06_61, matching
+  the user's current fixed-band comparison. New source loading requires the
+  updated normal projection schema; exports also retain the source fallback
+  flag. Hover values are rounded only for display/JSON size, not analysis.
+- Refreshed `notebooks/binarize_bcat_surface.ipynb`, cached fields, standalone
+  viewers and comparison previews. New binary stems in
+  `exports/bcat_local_binarization/`: `day4p5_A06_25_3f6eccda4a94_binary`,
+  `day4p5_A06_31_d45688222e18_binary`, `day4p5_A06_61_f0a9f195cf4f_binary`.
+  Initial selected export: `day4p5_A06_61_2aef00c29598_selected`.
+  Bright fractions of classified surface area at the gentler default are
+  51.87%/50.09%/47.34%; unknown area is 0.0140%/0.0063%/0.0103%, all due to
+  missing source measurements. Threshold choice remains for user inspection.
+- Validation: 43 focused numerical tests passed, including five new fallback
+  regressions (weak/zero values, unchanged delayed starts, absent support,
+  leading gaps, permanent first exit and no deeper fallback). Both notebooks
+  executed in SphericalHarmonics without errors/warnings. Real-data checks
+  verified every retained fallback against the fixed band, source provenance,
+  binary rules and widget changes. Live threshold update on A06_61 took 0.118 s.
+  Synthetic and real widget checks covered live sliders, optional contrast
+  veto, pending/applied radius, organoid switching and preserved linked cameras.
+  All three rendered comparisons were inspected; notebook schema, strict JSON,
+  saved widget state, code hashes and whitespace checks passed. No jobs remain.
+- Next action: user tunes membrane-candidate masks with the live controls;
+  boundary repair, corner/polygon fitting and cell adjacency remain deferred.
+
+2026-12-11 fixed 3–5 µm mean becomes the preferred Bcat default (complete):
+the user preferred the field in `project_bcat_to_surface.ipynb` with min=3,
+max=5 and mean, and requested that those settings become the default.
+This explicitly supersedes signal-dependent bands for the binarization input.
+
+- Diagnosis: binarization still used adaptive start depths, affecting 11.918%
+  of A06_25, 0.0083% of A06_31 and 11.103% of A06_61 vertices relative to the
+  fixed 3–5 mean. It also used different color scaling: per-mean-field limits
+  in the widget and pooled limits in the three-organ exports, while the original
+  widget used per-organoid percentiles of all cached normal samples. Thus both
+  the numerical field and its display differed, even with mean selected.
+- Updated `project_bcat_to_surface.ipynb` and the band widget's defaults to
+  fixed 3–5 µm mean; preserved the user's selected organoid A06_61. Corrected
+  stale notebook prose describing A06_31 and a 0–10 default. Cumulative panels
+  remain explicitly labeled as optional references.
+- `binarize_bcat_surface.ipynb` now loads the SAME raw normal-profile caches
+  and calls the SAME `reduce_surface_profiles` function for every vertex.
+  It no longer reads adaptive projection means or fallback flags. The shared
+  A06_31/A06_61 profile caches were reused; the missing A06_25 profile cache
+  was created as `exports/bcat_surface_projection/day4p5_A06_25_30ca6855502e.npz`.
+  Numerical calibration, mesh subdivision, label filtering and sampling remain
+  those of the original projection notebook.
+- Added `surface_display_limits` to the plotting package and reused it in
+  both viewers. Binarization now uses each organoid's original profile-derived
+  1st/99.5th-percentile limits, Viridis and the same unshaded lighting. Limits
+  for 25/31/61 are 803.54–5583.71 / 794.13–7114.65 / 747.36–7181.96.
+  A separate Auto contrast image checkbox matches the original selected-band
+  auto mode. Display changes leave raw means, binary masks and thresholds
+  unchanged. Live threshold, contrast-veto, radius and camera controls remain.
+- New fixed-band caches and manifest in `exports/bcat_fixed_band_projection/`:
+  `day4p5_A06_25_6ae0a64c1388`, `day4p5_A06_31_27edb1947331`,
+  `day4p5_A06_61_f7bd3a741547`. Refreshed binary caches/HTMLs/previews in
+  `exports/bcat_local_binarization/`: `day4p5_A06_25_2b612946f1a0_binary`,
+  `day4p5_A06_31_e9bc4382f60b_binary`, `day4p5_A06_61_b4cf80435097_binary`.
+  Selected-widget export: `day4p5_A06_61_3d02f7c9b252_selected`. Manifests
+  record the fixed band, source profiles and per-organoid display limits.
+- Validation: 26 existing volume-projection/binarization tests passed. Both
+  notebooks executed successfully in SphericalHarmonics without warnings.
+  For all three organoids, every cached vertex mean exactly matches the
+  original fixed-band reduction; the live viewers match colored geometry,
+  observed intensities, color limits, colorscale and lighting in BOTH fixed
+  and auto-contrast modes. Display toggles preserve masks; threshold changes
+  preserve both cameras. Three rendered comparisons were inspected. Evidence:
+  `exports/bcat_local_binarization/viewer_consistency.json`. Notebook schemas,
+  strict widget JSON, saved widget state, provenance and whitespace checks
+  passed. No jobs remain running.
+- Next action: inspect and tune the local binary masks using fixed 3–5 µm
+  normal means. Adaptive-start notebooks remain available as earlier
+  experiments; polygon fitting, missing-edge repair and adjacency are deferred.
+
+2026-12-11 continuous Bcat contrast gain notebook (complete): the user now
+wants continuous intensity for later fitting, with local background retained
+and approximately uniform signal-to-background contrast. This supersedes
+binarization as the next inspection step; existing notebooks remain available.
+
+- Added `notebooks/equalize_bcat_surface_contrast.ipynb` for all three organoids,
+  using the same fixed 3–5 µm inward-normal MEAN caches and original-viewer
+  display limits. No new projection or binary classification is performed.
+- Added reusable numerical code in `projection/contrast.py` and linked Plotly
+  views/widget in `plotting/contrast.py`. Local background B and signal reference
+  H are area-weighted 10th/90th percentiles within 8 µm mesh-edge neighborhoods.
+  Compatible existing local-statistics caches are reused. The common target T
+  is the area-weighted 75th percentile of H−B across all three organs: 2948.546
+  intensity units. Gain is clipped to 0.25–4 and blended with unity by strength.
+  Apply `adjusted = original + (gain−1)*max(original−B, 0)`: the estimated
+  baseline and every sample at/below B remain exactly unchanged. Small signals
+  stay continuous; missing measurements remain missing. Flat/unsupported
+  neighborhoods retain their original values with gain 1. Noise above B may
+  also be amplified; the gain cap and background control expose this limitation.
+- Widget controls target difference, strength, gain limits, neighborhood radius
+  and percentiles. Radius/percentile edits apply on Recompute; other controls
+  update on release. Original/adjusted intensity always share color limits,
+  including optional shared auto contrast. Background, gain and continuous
+  excess views have labeled diagnostic scales. Rotation stays linked and
+  retained during changes. Initial organoid is A06_61. Selected exports use
+  the applied widget settings; all-organ exports retain notebook initial settings.
+- Saved original intensity, adjusted intensity, background, gain, signed excess
+  and full source/algorithm provenance under `exports/bcat_contrast_equalization/`.
+  Default cache/HTML stems: `day4p5_A06_25_6b617e31f39a_gain`,
+  `day4p5_A06_31_c98c9ade1248_gain`, `day4p5_A06_61_f4e82f8a592b_gain`.
+  Initial selected export: `day4p5_A06_61_501e917f2928_selected`.
+  Original values remain the reference for absolute fluorescence comparisons.
+- Recomputed local percentiles on the adjusted fields to measure actual
+  contrast uniformity. Area-weighted contrast p90/p10 ratios for 25/31/61 fell
+  from 4.057/5.457/4.586 to 1.374/1.442/1.243; adjusted median contrasts are
+  2919.9/2883.0/2936.6. Gain caps affect 8.62%/13.98%/5.65% of observed area.
+  Missing counts remain 11/8/6. Evidence: `contrast_summary.csv`,
+  `measured_contrast_distribution.png`, adjusted-statistics caches and manifest
+  in the same export directory. This is a contrast diagnostic, not validation
+  of biological boundaries.
+- Validation: 24 focused contrast/binarization tests passed. All seven code
+  cells executed successfully in SphericalHarmonics without errors/warnings.
+  Real-data checks verified exact source/mesh preservation, unchanged samples
+  at/below B, continuous gain formula, missingness and common color scales.
+  Synthetic and real widget checks covered strength-zero identity, diagnostic
+  views, gain/target controls, pending/applied neighborhoods, organoid switching,
+  display-only auto contrast and linked/retained cameras. A real gain update
+  took 0.139 s. All three paired renders, background/gain maps and measured
+  distributions were inspected. Notebook schema, strict JSON, saved widget
+  state, source/code provenance and syntax/whitespace checks passed. No jobs
+  remain running.
+- Next action: inspect/tune the continuous gain fields before designing cell
+  boundary fitting. Polygon fitting, missing-edge repair and adjacency remain
+  deferred.
+
+2026-12-11 Bcat notebook consolidation (complete): the user requested about
+3–4 clearly titled notebooks in a dedicated subfolder before starting fitting.
+
+- The active collection is now `notebooks/bcat/`, with a README and navigation
+  links between four executed notebooks:
+  `01_raw_data_and_alignment.ipynb`, `02_surface_projection.ipynb`,
+  `03_projection_method_comparison.ipynb`, and
+  `04_local_contrast_preparation.ipynb`. Use SphericalHarmonics. Main workflow:
+  01 → 02 → 04; notebook 03 is optional.
+- Notebook 02 now owns fixed 3–5 µm normal-mean generation for all three organs,
+  previously embedded in the binarization notebook. It retains the depth-band
+  widget and original display limits. Notebook 04 consumes that shared manifest,
+  retains continuous background-preserving gain as the preferred path, and
+  includes the binary threshold widget/selection export as an optional final
+  section. Binary controls do not overwrite gain state or source intensities.
+- Notebook 03 retains voxel-versus-normal projection, shared atlas/patch
+  comparisons, and optional cached viewers for both earlier signal-start trials.
+  Their full parameter-editing/recomputation notebooks remain in the archive;
+  their numerical APIs remain unchanged. Notebook 01 retains raw Bcat/DAPI,
+  label and mesh-slice inspection. No library or numerical algorithm changed.
+- Preserved all seven originals including outputs byte for byte in
+  `exports/bcat_notebook_archive/2026-12-11_before_consolidation.zip` before
+  removing them from the top-level notebook folder. Checksums and old-to-new
+  mapping are in `consolidation_manifest.json` alongside it. Historical notebook
+  paths in earlier plan entries refer to these archived originals. Unrelated
+  notebooks, source data and existing artifacts were retained.
+- Artifact links now resolve from the nested notebook location even if the
+  kernel starts at the project root. Duplicate all-organ mesh figures are
+  optional in notebook 04; the organoid dropdown and offline HTML exports remain.
+  The four active notebooks total about 75 MB, down from about 354 MB across
+  the seven originals, while retaining saved widget state and inspected outputs.
+- Validation: all 35 code cells executed successfully from `notebooks/bcat/`
+  in SphericalHarmonics, without errors/warnings. All six optional normal/voxel
+  reference views loaded; optional binary tuning and selected export passed
+  with raw/gain arrays and the gain widget unchanged. Project discovery and
+  artifact links passed from the root, `notebooks/` and `notebooks/bcat/`.
+  Fixed-band and continuous-gain caches AND manifests remain byte-for-byte
+  identical. Notebook schemas, strict JSON, saved widget state and local links
+  passed. Evidence: `exports/bcat_notebook_archive/validation.json`. No jobs remain.
+- Next action: use `notebooks/bcat/04_local_contrast_preparation.ipynb` to tune
+  or inspect continuous fields, then discuss the cell-boundary fitting stage.

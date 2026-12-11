@@ -13,6 +13,8 @@ dependencies = []
 
 [project.optional-dependencies]
 organoid-morphology = ["triangle==20250106"]
+fluorescence = ["tifffile", "matplotlib", "ipywidgets", "plotly", "anywidget"]
+surface-unwrapping = ["xatlas==0.0.11"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}

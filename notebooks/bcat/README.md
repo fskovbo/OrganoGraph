@@ -1,6 +1,6 @@
 # Bcat surface analysis
 
-Six notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
+Thirteen notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
 **SphericalHarmonics** kernel. Each notebook finds the project root automatically,
 including when launched from this subfolder.
 
@@ -11,7 +11,14 @@ including when launched from this subfolder.
 | [03 · Nuclei alignment and projection comparison](03_projection_method_comparison.ipynb) | Toggle normal-based versus distance-based Bcat projection while keeping projected nuclei fixed; both fields use the same local-contrast settings and display scale. |
 | [04 · Local background and contrast preparation](04_local_contrast_preparation.ipynb) | Continuous gain above the estimated local background, linked inspection controls, diagnostics and exports; optional local binarization at the end. |
 | [05 · Cell polygons and projected nuclei](05_cell_boundary_fitting.ipynb) | Straight-edge fitting and split/merge polygons with projected nuclei colored by distance; 14 default views. Slow anomaly refinement is optional and disabled by default. |
-| [06 · Depth-based corrections to nucleus projections](06_nucleus_depth_correction.ipynb) | Independent, lightweight experiment: follow local Bcat texture across cached depth layers and compare original/corrected nuclei on the processed field. Permissive defaults allow shifts up to 5 µm. No polygon inputs. |
+| [06 · Depth-based corrections to nucleus projections](06_nucleus_depth_correction.ipynb) | Follow local Bcat texture toward the **2–4 µm** band, with 1 µm depth steps and a maximum correction of 10 µm. Compare original/corrected nuclei independently of polygon fitting. |
+| [07 · Nucleus assignments and local patch refinement](07_nucleus_patch_assignment.ipynb) | Compare raw and corrected projections, lock safe assignments, split large conflicts and review empty fragments in seven Plotly stages. |
+| [08 · Inspect short chains of nucleus reassignments](08_nucleus_assignment_cascades.ipynb) | Inspect proposed assignments across up to two shared edges on fixed Bcat polygons, starting just before notebook 07 changes boundaries. |
+| [09 · Adaptive Bcat projection](09_adaptive_bcat_projection.ipynb) | Compare a fixed 3–5 µm mean, local contrast selection and ridge-guided selection using linked 3D views, a vertex depth inspector and area-weighted summaries. |
+| [10 · Following tilted membranes](10_membrane_tracking.ipynb) | Compare straight and tracked projections for ridge-guided and fixed depths, inspect raw TIFF sections and export per-step XYZ directions. |
+| [11 · Optimizing membrane projections](11_projection_optimization.ipynb) | Compare 57 settings and five controls, inspect gaps and isolated fragments on linked meshes, and review leave-one-organoid-out results. |
+| [12 · Projecting nuclei along tracked membranes](12_membrane_nucleus_projection.ipynb) | Compare the original and texture-based nuclei with translation and affine fits using shallow tracks or successive layers. Inspect shifts and fixed polygon crossings on linked meshes. |
+| [13 · Following nuclei through the cell interior](13_nucleus_path_refinement.ipynb) | Inspect five cumulative corrections to the layered affine projection with linked meshes, local Bcat sections, per-nucleus trajectories and stage comparisons. |
 
 The workflow is **01 → 02 → 04 → 03 → 05**. Notebook 05 now reuses notebook
 03's nucleus-projection caches for its overlay. The method-comparison views in
@@ -20,6 +27,69 @@ processed normal field and prepares the corresponding distance-based field.
 Notebook 05 exposes the initialization, straight-edge fit and topology changes
 separately, without applying Voronoi fallback. Existing caches allow notebook 04 to run directly; run notebook 02 first if the fixed-band caches are missing.
 Live controls need a running kernel.
+
+For nucleus-guided refinement, run **06 → 07** after the polygon caches from 05
+are available. Notebook 07 reuses both caches and does not rerun the global fit.
+
+Notebook **09** is a separate experiment using only the normal profiles from
+02 and the reference processing from 04. Run all cells for the live controls.
+Choose an organoid and two fields, then click a surface vertex or enter its
+ID in the depth inspector. The adaptive methods compare 2 µm bands with
+starts from 1 to 6 µm, smooth the selected depths along the mesh and fall back
+to the fixed mean where support is poor. The confidence scale is heuristic.
+The [high-z preview of A06_31](../../exports/bcat_adaptive_projection/A06_31_high_z.png)
+shows the fixed and ridge-guided results at the same intensity limits.
+
+Notebook **10** opens with **Ridge · straight** beside **Ridge · tracked**.
+Both use the exact start from 09 at each vertex. Optical flow aligns four
+0.5 µm layers to the first layer. If tracking fails, the original ridge mean
+is retained. Where 09 had to fall back to 3–5 µm, tracking is skipped.
+The viewer distinguishes these two fallback cases and also offers the fixed
+3–5 µm methods. Set `USE_RIDGE = False` for the fixed-only workflow using
+the raw Bcat and label TIFFs and the caches from 02 and 04.
+Click either mesh or enter a vertex ID to see a section through its track.
+The [ridge example on A06_31](../../exports/bcat_ridge_tracking/day4p5_A06_31_section.png)
+shows a deliberately bright, tilted membrane. Direction vectors follow the
+trajectory inward. Estimated membrane normals have arbitrary sign and are
+only supplied where there is local evidence for a bright line.
+
+Notebook **11** compares notebook 10 with tracking before depth selection,
+spatially coherent motion, reliable partial tracks and adaptive integration
+thickness. Run all cells for the live controls. **Best pooled** uses a 4.8 µm
+tracking patch. **Held-out choice** selects settings using the other two
+organoids. The image metrics estimate boundary quality, with no polygon or
+nucleus input. They cannot establish segmentation accuracy. **Show all trials**
+exposes the full parameter search. The [change plot](../../exports/bcat_projection_study/changes.png)
+shows the individual organoids against the notebook 10 reference.
+
+For a cold run, prepare 02, 04, 09 and 10 first and make sure the raw TIFFs
+are available. From the repository root in SphericalHarmonics, run
+`python scripts/run_bcat_projection_study.py --workers 3` or set
+`REBUILD = True` in notebook 11. The script reuses existing motion and
+score caches. The default cached notebook needs only the finished models,
+tables, manifest and the reference meshes in the notebook 10 exports.
+
+Notebook **12** uses the pooled 4.8 µm tracking patch from 11. Keep the 11
+flow and path caches, the normal profiles from 02, and the 03, 05 and 06
+exports. Run all cells for the live [A06_31 comparison](../../exports/bcat_nucleus_motion/A06_31_comparison.png).
+Pick a method on each side, choose **Different patch** and turn on
+**05 polygons** to examine crossings. Click a nucleus to see all six results.
+The [change plot](../../exports/bcat_nucleus_motion/changes.png) and
+[comparison table](../../exports/bcat_nucleus_motion/comparison.csv) show
+per-organoid results. The fixed polygons only enter evaluation and display.
+Notebook 12 leaves the assignments and input data for 07 and 08 unchanged.
+
+Notebook **13** starts from the saved layered affine positions in 12. It uses
+the original Bcat and organoid-label TIFFs for extended motion and local
+sections. Run all cells for the [paired viewer](../../exports/bcat_nucleus_paths/A06_31_comparison.png).
+Pick a marker to see [its local sections](../../exports/bcat_nucleus_paths/A06_31_section.png)
+and trajectory. Compare stages 3 and 4 to examine changes due to path
+scoring. Choose **Right bright only** to review newly introduced overlaps
+and **Pair under 1 µm** to inspect possible collisions. The
+[stage totals](../../exports/bcat_nucleus_paths/pooled.csv) and
+[per-organoid changes](../../exports/bcat_nucleus_paths/changes.png)
+use the same 05 polygons throughout. Projection changes are experimental
+and do not alter the assignments in 07 and 08.
 
 The preferred settings remain fixed 3–5 µm inward-normal mean intensity,
 followed by continuous local contrast gain. Projection and contrast viewers retain
@@ -55,6 +125,13 @@ retained. In particular:
 - `exports/bcat_polygon_fitting/`: preserved two-stage Bcat-only fitting, exact shared surface curves, junction cycles, side counts, split/merge decisions and standalone 14-stage viewers.
 - `exports/bcat_anomaly_refinement/`: preserved optional three-stage Bcat fitting, local anomaly diagnostics, weak-edge/junction candidates, corrections and standalone 20-stage viewers.
 - `exports/bcat_nucleus_drift/`: small correction arrays and per-nucleus decisions from notebook 06; no duplicated volume or mesh caches.
+- `exports/bcat_nucleus_assignment/` holds the earlier corrected-only assignments and standalone viewers.
+- `exports/bcat_nucleus_refinement/` holds notebook 07's current paired runs, coordinate tables, proposals, snapshots, [summary](../../exports/bcat_nucleus_refinement/summary.csv) and [shape edits](../../exports/bcat_nucleus_refinement/shape_edits.csv).
+- `exports/bcat_nucleus_cascades/` holds notebook 08's separate [vacancy audit](../../exports/bcat_nucleus_cascades/vacancies.csv), [proposed movements](../../exports/bcat_nucleus_cascades/proposed_moves.csv), candidate decisions, settings and distance sensitivity.
+- `exports/bcat_adaptive_projection/` holds notebook 09's [manifest and cache locations](../../exports/bcat_adaptive_projection/manifest.json), [summary](../../exports/bcat_adaptive_projection/summary.csv) and [starting depth distributions](../../exports/bcat_adaptive_projection/starting_depths.png).
+- `exports/bcat_ridge_tracking/` holds notebook 10's [ridge manifest and direction caches](../../exports/bcat_ridge_tracking/manifest.json), [summary](../../exports/bcat_ridge_tracking/summary.csv), raw sections and [paired view](../../exports/bcat_ridge_tracking/A06_31_comparison.png).
+- `exports/bcat_membrane_tracking/` holds notebook 10's [fixed manifest and direction caches](../../exports/bcat_membrane_tracking/manifest.json), [summary](../../exports/bcat_membrane_tracking/summary.csv), raw sections and [paired view](../../exports/bcat_membrane_tracking/A06_31_comparison.png).
+- `exports/bcat_projection_study/` holds notebook 11's [manifest](../../exports/bcat_projection_study/manifest.json), [all measurements](../../exports/bcat_projection_study/metrics.csv), [ranking](../../exports/bcat_projection_study/leaderboard.csv), [held-out changes](../../exports/bcat_projection_study/held_out_changes.csv), 186 mesh fields and trajectory files for the principal comparisons. The `flow`, `tracks` and `candidates` folders contain reusable intermediate arrays.
 - `exports/bcat_polygon_nuclei/`: current polygon stages with fixed projected nuclei, projection-distance colors, overlay controls and provenance.
 - `exports/bcat_projection_alignment/`: distance-based means, matched contrast processing, and the nucleus-overlay comparisons from notebook 03.
 - `exports/bcat_projection_comparison/`: voxel/normal atlas comparisons.
@@ -210,14 +287,15 @@ With refinement disabled, the full notebook currently executes in about **2½ mi
 Notebook **06** is independent of polygon fitting. It uses the existing 0–20 µm
 normal-profile cache and notebook 03's nucleus projections. It estimates local
 translations of the local Bcat texture from each nucleus's estimated depth to
-the 3–5 µm band, with background subtraction and normalized correlation.
+the 2–4 µm band, with background subtraction and normalized correlation.
 Nothing is fitted to polygon centers or boundaries. The measured 3D nuclei and
 original projection arrays are preserved.
 
-The defaults have been relaxed: corrections can reach **5 µm**, with at most
-**2 µm per depth step** and a 0.5 µm search grid. The former blanket exclusion
+The user's selected notebook settings allow corrections up to **10 µm**, with
+**1 µm depth steps**, at most **1 µm translation per step**, and a 0.5 µm search
+grid. The former blanket exclusion
 below 6 µm is removed: track from either side of the target, except within
-0.5 µm of its 4 µm center. Individual folded/compressed samples are masked;
+0.5 µm of its 3 µm center. Individual folded/compressed samples are masked;
 a few bad triangles no longer veto a whole neighbourhood. Matching requires
 60% valid overlap in the actual patch, rather than 90% coverage of the entire
 expanded search window. Depth bands are clipped to cached observations.
@@ -237,15 +315,117 @@ distance, with one 0–20 µm scale. Hover for decisions and match diagnostics.
 Scores are not calibrated confidence estimates; the local texture may represent
 more than one cell, so biological improvements still need visual assessment.
 
-The permissive all-three run takes about **30 seconds**, including notebook
-setup; correction calculations take about **27 seconds** total. It accepts
-**256/654/480** shifts for A06_25/31/61 (previously 8/44/24), with median shifts
-1.12/1.12/1.00 µm and maximum shifts 4.72/4.96/4.96 µm. These are exploratory
-proposals, not verified improvements in cell alignment. Most unchanged nuclei
-have negligible estimated drift or are within 0.5 µm of the target depth.
+The current 2–4 µm run takes about **41 seconds**, including notebook setup,
+and accepts **260/595/356** shifts for A06_25/31/61. These are exploratory
+proposals, not verified improvements in cell alignment. The displayed Bcat field
+and fitted polygons continue to use **3–5 µm**; the correction band is deliberately
+different, as requested.
 
 Results are cached, and HTML export is off by default. The notebook reads no
 TIFFs, performs no polygon fitting, and runs only focused identity/unchanged-point/
 displacement checks. Three focused tests pass, including shallow transport,
 corrections beyond the old 2 µm cap, partial geometry masking and blank/missing
 signal abstention. No broad fitting test suite is run.
+
+## Nucleus assignments and local patch refinement
+
+Notebook **07** checks membership against the fitted boundary curves. A safe
+patch has valid 5–7-sided geometry, supported/observed edges, and exactly one
+non-deep nucleus at least 0.5 µm inside. Its assignment and boundary stay fixed.
+New junctions may subdivide a fixed shared boundary without moving the curve.
+
+Depth priority uses the original nucleus-to-projected-vertex distance. The default
+"very deep" threshold is **1.75× the median depth of six surface-nearest nuclei**,
+adjustable in the first code cell. In each crowded patch, all ordinary nuclei
+are considered for reassignment. The matcher reserves one of them for the
+source patch and decides who stays jointly with the neighboring assignments.
+It prefers a resident near the center and within 3 µm of the shallowest
+candidate. A different resident can stay when it improves the joint match.
+The maximum entry distance into a neighbor is **5 µm along the surface**.
+The corrected run can also return to the original projection. Original,
+corrected and matched coordinates remain separately available.
+
+Use **Nuclei** to switch between independent **Raw** and **Corrected** runs.
+The raw run uses the projected vertices throughout initial assignment and
+routing. Both runs can assign a nucleus a short distance into a neighbor.
+The original search considers straight dividers and small unlocked boundary
+shifts, up to 30 changes in two rounds. Neither run uses Voronoi fallback.
+
+For remaining conflicts involving ordinary nuclei, the extra shape review tests
+more divider positions in patches at least 1.6 times the median neighboring
+area or with aspect ratio ≥1.9. A weaker but observed Bcat ridge, improved shape
+score, valid child areas and 5–7 sides are required. A deep extra in an occupied
+patch stays in the measurements and cannot fill another patch or force a split.
+**Show ignored deep extras** displays those nuclei as purple diamonds.
+
+An empty patch can merge into an occupied neighbor if its area is at most 55%
+of the local median, or 80% for an elongated or under-five-sided fragment.
+A weak observed edge, improved shape score, valid 5–7-sided geometry, unchanged
+nucleus membership and intact locks are required. The area and aspect diagnostics
+use local tangent polygons. Both extra searches are controlled by `shape_review`.
+
+Stage 1 shows initial occupancy. Stage 5 isolates unresolved cases. Stage 6
+shows all changes and stage 7 highlights additional dividers in green and
+removed fragment boundaries in pink. Hover over the squares for shape details.
+The following counts use the [saved paired runs](../../exports/bcat_nucleus_refinement/assignment_summary.png).
+
+| Organoid | Input | Assigned | Unresolved | Ignored deep extras | Empty patches | Extra splits | Merges |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A06_25 | Corrected | 323 | 4 | 22 | 41 | 0 | 0 |
+| A06_25 | Raw | 327 | 3 | 19 | 41 | 1 | 0 |
+| A06_31 | Corrected | 876 | 58 | 94 | 62 | 2 | 2 |
+| A06_31 | Raw | 862 | 68 | 98 | 79 | 1 | 2 |
+| A06_61 | Corrected | 821 | 47 | 62 | 44 | 6 | 0 |
+| A06_61 | Raw | 826 | 43 | 61 | 42 | 8 | 0 |
+
+Unresolved counts exclude ignored deep extras and 0/14/25 rejected surface
+projections. Both runs began with 341 empty patches across the three organoids.
+The corrected run ends with 147 empty patches and the raw run with 162.
+The previous 3 µm runs with a fixed choice of resident left 193 and 202.
+The results measure consistency with this assignment procedure. Biological
+accuracy needs independent validation.
+
+## Inspecting assignment cascades
+
+Notebook **08** uses notebook 07's saved `assigned` snapshot and notebook 05's
+original polygons. It searches from every unassigned patch across one or two
+shared edges. In a chain A → B → C, B's resident enters vacant C and A's
+ordinary extra enters B. The keeper in A stays put. Safe locks and deep nuclei
+cannot move. Patches containing only deep nuclei are excluded as destinations
+by default. Compatible routes maximize the number of vacancies filled, then
+minimize the sum of squared travel distances. This experiment leaves notebook
+07 and all of its outputs unchanged.
+
+Use **Selected** and the arrows to inspect each proposal. Switch between
+**Before**, **Overlay** and **After** to examine the middle assignment.
+**Whole organoid** shows all compatible changes together. The **Max µm**
+slider sets the maximum new surface travel per nucleus. The saved results
+use **5 µm for each move** and include 2/10/9 corrected and 3/11/7 raw
+two-edge proposals for A06_25/31/61. These are counts at step 4, before any patch refinement
+or final distribution of deep nuclei. The widget only previews changes.
+
+## Using the interactive mesh in VS Code
+
+On the Linux workstation with VS Code 1.150.0 from Snap, the default graphics
+backend failed during ANGLE initialization. Resetting the GPU cache did not
+restore WebGL. **Save all work and quit every VS Code window** before starting
+**Visual Studio Code (WebGL)** from the application menu. The equivalent command
+from a system terminal in the project root is
+
+```bash
+code --use-angle=gl-egl .
+```
+
+Open notebook 07 in VS Code and run it with `FORCE_RECOMPUTE = False` to restore
+the live controls using the saved assignments. This backend enabled WebGL and
+WebGL2 on the integrated AMD GPU in an isolated VS Code webview. The full
+[A06_31 test render](../../exports/bcat_nucleus_assignment/day4p5_A06_31_vscode_egl.png)
+shows the saved mesh after a camera rotation. The standard launcher uses its
+original settings, so use the WebGL launcher when starting a new session.
+
+To export the current seven stages for each organoid and projection separately,
+set `WRITE_HTML=True` in notebook 07. The six standalone files in
+`exports/bcat_nucleus_refinement/` then work offline in a WebGL-enabled browser.
+The [earlier standalone viewers](../../exports/bcat_nucleus_assignment/browser_viewers.html)
+and [static preview](../../exports/bcat_nucleus_assignment/day4p5_A06_31_assignment_preview.png)
+retain the previous corrected-only results.

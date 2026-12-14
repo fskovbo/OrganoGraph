@@ -213,11 +213,11 @@ class PolygonNetwork:
         self.geometry=geometry; self.evidence=evidence; self.quality=quality; self.p=parameters
         self.xyz={}; self.anchors={}; self.coordinates={}; self.node_charts={}; self.node_limits={}
         self.cells={}; self.cell_normals={}; self.edge_charts={}; self.new_edges=set(); self.source_cells={}
-        self.omitted=[]
+        self.omitted=[];self.saved_curves={}
 
     def clone(self):
         result=copy(self)
-        for key in ('xyz','anchors','coordinates','node_charts','node_limits','cells','cell_normals','edge_charts','source_cells'):
+        for key in ('xyz','anchors','coordinates','node_charts','node_limits','cells','cell_normals','edge_charts','source_cells','saved_curves'):
             setattr(result,key,getattr(self,key).copy())
         result.new_edges=self.new_edges.copy(); result.omitted=self.omitted.copy()
         return result
@@ -241,7 +241,7 @@ class PolygonNetwork:
             return self._edge_cache
         edges=defaultdict(list)
         for cell,cycle in self.cells.items():
-            for a,b in zip(cycle,np.roll(cycle,-1)):
+            for a,b in zip(cycle,cycle[1:]+cycle[:1]):
                 edges[tuple(sorted((int(a),int(b))))].append(cell)
         self._edge_signature=signature;self._edge_cache=dict(edges)
         return self._edge_cache
@@ -252,6 +252,15 @@ class PolygonNetwork:
             normal=_unit(self.geometry.normal(a)+self.geometry.normal(b))
             self.edge_charts[key]=self.geometry.chart((a+b)/2,.75*np.linalg.norm(a-b)+3.,normal)
         return self.edge_charts[key]
+
+    def edge_line(self,key):
+        """Reuse an exported surface curve while its two endpoints are fixed."""
+        a,b=(self.xyz[k] for k in key)
+        if key in self.saved_curves:
+            curve,faces=self.saved_curves[key]
+            if np.linalg.norm(curve[0,0]-a)<1e-7 and np.linalg.norm(curve[-1,1]-b)<1e-7:
+                return curve,faces
+        return self.chart_for_edge(key).line(a,b)
 
     def edge_stats(self,key):
         a,b=(self.xyz[k] for k in key); length=np.linalg.norm(b-a)
@@ -403,7 +412,9 @@ def split_proposal(network,cell,i,j,points=None):
         if not np.isfinite(point).all(): raise ChartError('Missing split junction surface')
         new.append(trial.add_corner(point,new=True))
     for edge,k in zip(old_edges,new):
-        for c,vertices in list(trial.cells.items()):
+        # A split changes only the two cycles incident on each endpoint.
+        for c in network.edges()[edge]:
+            vertices=trial.cells[c]
             out=[]
             for a,b in zip(vertices,np.roll(vertices,-1)):
                 out.append(int(a))
@@ -569,7 +580,7 @@ def crossing_edges(network,selected=None):
     by_face=defaultdict(list);bad=set()
     for key in network.edges():
         if selected is not None and key not in selected:continue
-        try:segments,faces=network.chart_for_edge(key).line(*(network.xyz[k] for k in key))
+        try:segments,faces=network.edge_line(key)
         except ChartError:continue
         for segment,face in zip(segments,faces):by_face[int(face)].append((key,segment))
     for face,items in by_face.items():
@@ -596,7 +607,7 @@ def describe_network(network):
     segments=[];segment_faces=[];segment_edge=[];edge_rows=[];edges=network.edges()
     for edge_index,(key,cells) in enumerate(sorted(edges.items())):
         stats=network.edge_stats(key);reason='';curve=np.empty((0,2,3));faces=np.array([],int)
-        try:curve,faces=network.chart_for_edge(key).line(*(network.xyz[k] for k in key))
+        try:curve,faces=network.edge_line(key)
         except ChartError as error:reason=str(error)
         segments.extend(curve);segment_faces.extend(faces);segment_edge.extend([edge_index]*len(curve))
         length=float(np.linalg.norm(curve[:,1]-curve[:,0],axis=1).sum()) if len(curve) else np.nan

@@ -36,6 +36,7 @@ class FitParameters:
     confidence_threshold: float = 0.55
     min_raw_quality: float = 0.15
     transition_um: float = 3.0
+    shape_index_penalty: float = 0.
 
     def __post_init__(self):
         values = asdict(self)
@@ -278,6 +279,14 @@ def refine_partition(surface, labels, evidence, parameters, *, movable=None, pro
     score = np.nan_to_num(evidence, nan=0.)
     weights = surface.dual_length*(parameters.length_penalty+(1-score[surface.edges].mean(axis=1))**2)
     area = np.bincount(labels[labels >= 0], weights=surface.area[labels >= 0], minlength=n)
+    compact = shape_priors and parameters.shape_index_penalty>0
+    if compact:
+        cut = labels[surface.edges[:,0]]!=labels[surface.edges[:,1]]
+        ends = labels[surface.edges[cut]].ravel()
+        perimeter = np.bincount(ends[ends>=0], weights=np.repeat(surface.dual_length[cut],2)[ends>=0],
+                                minlength=n)
+    def compactness(length, size):
+        return parameters.shape_index_penalty*max(length/np.sqrt(max(size,1.e-9))-3.8,0.)**2
     contacts = {}
     def pair(a,b):
         return (min(a,b), max(a,b))
@@ -297,6 +306,8 @@ def refine_partition(surface, labels, evidence, parameters, *, movable=None, pro
         if shape_priors:
             e += parameters.side_penalty*sum(side_cost(d) for d in degree[area > 0])
             e += parameters.area_penalty*sum(area_cost(s) for s in area[area > 0])
+            if compact:
+                e += sum(compactness(l,s) for l,s in zip(perimeter,area) if s>0)
         return e
     history = [dict(pass_index=0, moves=0, energy=energy())]
     for iteration in range(parameters.refinement_passes if passes is None else passes):
@@ -315,6 +326,11 @@ def refine_partition(surface, labels, evidence, parameters, *, movable=None, pro
                 continue
             eids = surface.incident_edges[u]
             best, best_delta, best_changes = old, -1e-10, None
+            if compact:
+                lengths=surface.dual_length[eids]
+                other_labels=labels[np.where(surface.edges[eids,0]==u,surface.edges[eids,1],surface.edges[eids,0])]
+                # Only the losing and gaining cells change perimeter.
+                old_change=2*lengths[other_labels==old].sum()-lengths.sum()
             for new in np.unique(neighborhood):
                 if new == old or not _connected_link(surface,u,labels,new):
                     continue
@@ -335,8 +351,14 @@ def refine_partition(surface, labels, evidence, parameters, *, movable=None, pro
                     delta += parameters.side_penalty*sum(side_cost(degree[k]+d)-side_cost(degree[k]) for k,d in degrees.items())
                     s=surface.area[u]
                     delta += parameters.area_penalty*(area_cost(area[old]-s)+area_cost(area[new]+s)-area_cost(area[old])-area_cost(area[new]))
+                    if compact:
+                        new_change=lengths.sum()-2*lengths[other_labels==new].sum()
+                        delta += (compactness(perimeter[old]+old_change,area[old]-s)
+                                  +compactness(perimeter[new]+new_change,area[new]+s)
+                                  -compactness(perimeter[old],area[old])-compactness(perimeter[new],area[new]))
                 if delta < best_delta:
                     best,best_delta,best_changes = new,delta,(changes,degrees)
+                    if compact: best_change=new_change
             if best != old:
                 changes,degrees = best_changes
                 for key,change in changes.items():
@@ -344,6 +366,9 @@ def refine_partition(surface, labels, evidence, parameters, *, movable=None, pro
                 for k,d in degrees.items():
                     degree[k]+=d
                 area[old]-=surface.area[u]; area[best]+=surface.area[u]
+                if compact:
+                    perimeter[old]+=old_change
+                    perimeter[best]+=best_change
                 labels[u]=best; moves+=1
         history.append(dict(pass_index=iteration+1, moves=moves, energy=energy()))
         if not moves:

@@ -96,22 +96,29 @@ def _transport(tree, reach, points, base_ids, last_ids, n, motion):
     return flow, idx[:,0], good[:,0]
 
 
-def build_tracks(surface, inputs, flow, strength):
-    """Trace all 11 starts to 4 µm or first invalid step, caching step diagnostics."""
+def build_tracks(surface, inputs, flow, strength, *, starts=STARTS):
+    """Trace each start to 4 µm or first invalid step, caching step diagnostics."""
+    starts = np.asarray(starts, float)
     n = np.asarray(inputs['normals'], float)
     width = float(flow['layer_um'])
     length = round(4./width)
     stride = min(width, .5)
     steps = round(width/stride)
     profile = inputs['profiles']
-    shape = (len(n), len(STARTS), length)
+    first = flow['centers'][0] - width/2
+    offsets = (starts-first)/stride
+    if (starts.ndim != 1 or not starts.size or np.any(np.diff(starts) <= 0)
+            or not np.allclose(offsets, np.rint(offsets)) or starts[0] < first
+            or starts[-1]+4. > inputs['offsets'][-1]):
+        raise ValueError('Starts must lie on the layer grid with four µm of profile available')
+    shape = (len(n), len(starts), length)
     raw, aligned, tex, loss, reliability = np.full((5,*shape), np.nan, np.float32)
     displacement = np.full((*shape, 3), np.nan, np.float32)
     previous = np.empty(shape[:2], np.int32)
     reach = surface.graph.astype(bool)
     reach.setdiag(True)
     reach = reach @ reach @ reach
-    for s, start in enumerate(STARTS):
+    for s, start in enumerate(starts):
         for j in range(length):
             lo = round((start+j*width)/.25)
             hi = lo + round(width/.25)
@@ -127,8 +134,8 @@ def build_tracks(surface, inputs, flow, strength):
         motion = coherent_velocity(surface, n, flow, k, strength)
         sheet = surface.v - depth*n
         tree = cKDTree(sheet)
-        for s, start in enumerate(STARTS):
-            delta = k - round((start-1.)/stride)
+        for s, start in enumerate(starts):
+            delta = k - round(offsets[s])
             j = delta//steps
             if delta % steps or not 0 <= j < length-1:
                 continue
@@ -152,7 +159,7 @@ def build_tracks(surface, inputs, flow, strength):
             tex[ids,s,j+1], loss[ids,s,j+1], reliability[ids,s,j+1] = move[:,3:6].T
 
     centers = width*(np.arange(length)+.5)
-    for s, start in enumerate(STARTS):
+    for s, start in enumerate(starts):
         positions = surface.v[:,None] - (start+centers)[None,:,None]*n[:,None] + displacement[:,s]
         positions[~np.isfinite(aligned[:,s])] = np.nan
         bad = _folded_tracks(surface, positions)
@@ -215,7 +222,7 @@ def widths(p):
     return (1., 2., 4.) if p.layer_um <= .5 else (2., 4.)
 
 
-def select_bands(surface, candidates, fixed, p, straight_scores=None):
+def select_bands(surface, candidates, fixed, p, straight_scores=None, *, starts=STARTS, fallback_start=3.):
     """Smooth preferences, then select a real, supported path at each vertex.
 
     No mixing between trajectories. Ties in width go to the 2 µm reference.
@@ -223,7 +230,10 @@ def select_bands(surface, candidates, fixed, p, straight_scores=None):
     """
     options = [2.] + [w for w in widths(p) if w != 2.]
     scores = np.stack([candidates[w]['score'] for w in options], axis=1)
-    scores -= p.depth_penalty*(STARTS-STARTS[0])
+    starts = np.asarray(starts, float)
+    if starts.shape != (scores.shape[-1],):
+        raise ValueError('Provide one start depth per candidate column')
+    scores -= p.depth_penalty*(starts-starts[0])
     if straight_scores is not None:
         if len(options) != 1:
             raise ValueError('The straight score control is defined for 2 µm')
@@ -233,20 +243,22 @@ def select_bands(surface, candidates, fixed, p, straight_scores=None):
     fallback = ~supported.any(axis=(1, 2))
     scores = np.where(supported, scores, -np.inf)
     best = scores.reshape(n,-1).argmax(axis=1)
-    pref = STARTS[best % len(STARTS)]
-    start = _smooth_selection(surface, pref, fallback, p.smooth_um)
+    pref = starts[best % len(starts)]
+    # The shared smoother pins fallback vertices to a reference value of 3.
+    shift = 3. - fallback_start
+    start = _smooth_selection(surface, pref + shift, fallback, p.smooth_um) - shift
     w = np.asarray(options)
     if len(options) > 1:
-        target = w[best//len(STARTS)]
+        target = w[best//len(starts)]
         width = _smooth_selection(surface, target + 1., fallback, p.smooth_um) - 1.
     else:
         width = np.full(n, 2.)
-    distance = (STARTS[None, None, :]-start[:, None, None])**2
+    distance = (starts[None, None, :]-start[:, None, None])**2
     distance = distance + .25*(w[None, :, None]-width[:, None, None])**2
     # Snap to nearest valid start and thickness. Score resolves close ties.
     merit = np.where(supported, .02*scores-distance, -np.inf)
     chosen = merit.reshape(n,-1).argmax(axis=1)
-    wi, si = np.divmod(chosen, len(STARTS))
+    wi, si = np.divmod(chosen, len(starts))
     def take(name):
         out = np.empty(n, candidates[2.][name].dtype)
         for j, width in enumerate(options):
@@ -255,7 +267,7 @@ def select_bands(surface, candidates, fixed, p, straight_scores=None):
         return out
     invalid = fallback | ~np.isfinite(take('mean'))
     result = dict(mean=np.where(invalid, fixed, take('mean')),
-                  start=np.where(invalid, 3., STARTS[si]), width=np.where(invalid, 2., w[wi]),
+                  start=np.where(invalid, fallback_start, starts[si]), width=np.where(invalid, 2., w[wi]),
                   used_um=np.where(invalid, 2., take('size')*p.layer_um),
                   tracked=take('tracked') & ~invalid, partial=take('partial') & ~invalid,
                   fallback=invalid, confidence=np.where(invalid, 0., take('confidence')))

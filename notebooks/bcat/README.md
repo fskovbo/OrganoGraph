@@ -1,6 +1,6 @@
 # Bcat surface analysis
 
-Thirteen notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
+Seventeen notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
 **SphericalHarmonics** kernel. Each notebook finds the project root automatically,
 including when launched from this subfolder.
 
@@ -19,6 +19,10 @@ including when launched from this subfolder.
 | [11 · Optimizing membrane projections](11_projection_optimization.ipynb) | Compare 57 settings and five controls, inspect gaps and isolated fragments on linked meshes, and review leave-one-organoid-out results. |
 | [12 · Projecting nuclei along tracked membranes](12_membrane_nucleus_projection.ipynb) | Compare the original and texture-based nuclei with translation and affine fits using shallow tracks or successive layers. Inspect shifts and fixed polygon crossings on linked meshes. |
 | [13 · Following nuclei through the cell interior](13_nucleus_path_refinement.ipynb) | Inspect five cumulative corrections to the layered affine projection with linked meshes, local Bcat sections, per-nucleus trajectories and stage comparisons. |
+| [14–20 · Fitting cell boundaries and matching nuclei](14_17_joint_cell_fitting.ipynb) | Compare the initial and joint fits, automatic dividers, elongated pairs and last-pass moves to empty neighbors. |
+| [21 · Apical mesh and projection](21_apical_mesh_and_projection.ipynb) | Inspect lumen cleanup, raw sections and apical Bcat with distance-colored nuclei. This optional branch performs no fitting or assignment. |
+| [22 · Recover crypt lumens and track apical Bcat](22_recover_crypts_and_track_apical_bcat.ipynb) | Compare corrected and original masks and straight and trajectory-based projections. Inspect detected crypts, inferred tubes, support and selected depth. |
+| [23 · Follow lateral membranes from nuclei to the apical surface](23_apical_nucleus_tracking.ipynb) | Compare five projection methods in 3D, filter neck nuclei and inspect raw Bcat along individual paths. |
 
 The workflow is **01 → 02 → 04 → 03 → 05**. Notebook 05 now reuses notebook
 03's nucleus-projection caches for its overlay. The method-comparison views in
@@ -91,7 +95,206 @@ and **Pair under 1 µm** to inspect possible collisions. The
 use the same 05 polygons throughout. Projection changes are experimental
 and do not alter the assignments in 07 and 08.
 
-The preferred settings remain fixed 3–5 µm inward-normal mean intensity,
+## Optional apical nucleus tracking · notebook 23
+
+Run the first three code cells of [23](23_apical_nucleus_tracking.ipynb) in
+**SphericalHarmonics**. Select **Crypt necks** and **Overlay closest**, then
+click a nucleus to inspect the two raw Bcat sections. Compare **Independent
+paths** with **Tracked + tie-break** to see how much the result depends on the
+optional preference for separate endpoints. The neck group uses the original
+basal crypt maps and stays fixed between methods. A06_25 has no detected crypt.
+
+The [comparison table](../../exports/bcat_apical_nuclei/comparison.csv) includes
+both 1 and 2 µm crowding counts. Changes in brightness and crowding are
+diagnostics of the fit. There are no independent apical cell labels here.
+Inspect the inferred tubes and unresolved pairs before using these projections
+for assignments. The current workflow leaves all assignments unchanged.
+
+| Organoid | Projected endpoints | Raw sections |
+| --- | --- | --- |
+| A06_25 | [All](../../exports/bcat_apical_nuclei/day4p5_A06_25/52a9f0bf71f229/comparison.png) | [5667](../../exports/bcat_apical_nuclei/day4p5_A06_25/52a9f0bf71f229/example.png) |
+| A06_31 | [Necks](../../exports/bcat_apical_nuclei/day4p5_A06_31/a79771d8d08a39/comparison.png) | [6677](../../exports/bcat_apical_nuclei/day4p5_A06_31/a79771d8d08a39/example.png) |
+| A06_61 | [Necks](../../exports/bcat_apical_nuclei/day4p5_A06_61/fdbc88bfb45d85/comparison.png) | [13738](../../exports/bcat_apical_nuclei/day4p5_A06_61/fdbc88bfb45d85/example.png) |
+
+Run `python scripts/run_bcat_apical_nuclei.py` to refresh the numeric
+results. The [manifest](../../exports/bcat_apical_nuclei/manifest.json) links
+the repaired inputs, parameters and per-organoid folders with `paths.npz`
+and `nuclei.csv`. The previews above show the default run.
+
+## Optional crypt recovery and apical tracking · notebook 22
+
+Run the first two code cells of [22](22_recover_crypts_and_track_apical_bcat.ipynb)
+in **SphericalHarmonics**. This branch uses the original 03/04 inputs, the
+existing HKS crypt results under `crypt_segmentations_mesh`, both fluorescence
+channels, and notebook 11's pooled tracking parameters. Run all cells to inspect
+the curved sections, original label versus final mesh, and projection metrics.
+The corrected masks are separate TIFFs. Nothing feeds into the basal assignments.
+
+**Show basal mesh** toggles the registered outer surface. The **Opacity**
+slider starts at 20%. Both meshes stay in the same frame when you toggle
+the overlay. Choose **Hide nuclei** to inspect the contours and Bcat.
+See the [A06_61 overlay](../../exports/bcat_apical_repair/day4p5_A06_61/9b330da74c08f4/basal_overlay.png).
+
+**Mask provenance** shows the supplied lumen, image-derived additions and
+inferred tubes. The HKS axes identify three uncovered crypt bulbs. A local
+comparison against surrounding Bcat and DAPI estimates their interiors.
+The shortest path between separated components penalizes high fluorescence
+and proximity to the outer wall. Narrow sections can require reinforcement
+before smoothing. Tubes have a nominal radius of 1.8 µm. Their paths and
+radius are estimates, especially the two long connections in A06_31.
+
+| Organoid | Mesh provenance | Longitudinal sections | Bcat |
+| --- | --- | --- | --- |
+| A06_25 | [Original](../../exports/bcat_apical_repair/day4p5_A06_25/e3611af211f3d8/provenance.png) | No missing crypt detected | [Tracked](../../exports/bcat_apical_repair/day4p5_A06_25/e3611af211f3d8/tracked.png) |
+| A06_31 | [Two recovered](../../exports/bcat_apical_repair/day4p5_A06_31/e72a20a5746229/provenance.png) | [Crypt 1](../../exports/bcat_apical_repair/day4p5_A06_31/e72a20a5746229/crypt_1.png), [crypt 2](../../exports/bcat_apical_repair/day4p5_A06_31/e72a20a5746229/crypt_2.png) | [Tracked](../../exports/bcat_apical_repair/day4p5_A06_31/e72a20a5746229/tracked.png) |
+| A06_61 | [One recovered](../../exports/bcat_apical_repair/day4p5_A06_61/9b330da74c08f4/provenance.png) | [Crypt 0](../../exports/bcat_apical_repair/day4p5_A06_61/9b330da74c08f4/crypt_0.png) | [Tracked](../../exports/bcat_apical_repair/day4p5_A06_61/9b330da74c08f4/tracked.png) |
+
+Compare **Tracked ridges** and **Straight · matched depths** to isolate motion
+at the same start and effective width. The apical search favors starts close
+to the lumen, testing 0.5–4 µm and widths of 1, 2 and 4 µm. The straight
+fallback is 1–3 µm. **Straight · slider** and **Original mask · straight**
+use the same adjustable band. Tracked raw contrast increased on all three
+organoids compared with the fixed band while the continuity measure declined.
+Inspect both before using apical evidence for any fit.
+
+Run `python scripts/run_bcat_apical_repair.py` for fresh or cached results.
+See the [manifest](../../exports/bcat_apical_repair/manifest.json),
+[measurements](../../exports/bcat_apical_repair/metrics.csv) and
+[geometry checks](../../exports/bcat_apical_repair/summary.csv).
+Each result directory includes the restored `corrected_tissue.tif`, an
+`apical.ply`, `repair.npz` with provenance and centerlines, the same exports
+as 21 and the selected tracking data. `run(inputs=...)` accepts calibrated
+records matching `sources()` for additional organoids.
+
+## Optional apical inspection · notebook 21
+
+Run the first two code cells of [21](21_apical_mesh_and_projection.ipynb)
+using **SphericalHarmonics**. The mesh code uses VTK and libigl, tested
+with 9.5.1 and 2.6.1 respectively. This branch uses paths and calibration from
+04 and the original measured nuclei from 03. It is independent of polygon
+fitting and basal assignments. Run all cells for Bcat/DAPI sections with
+the supplied label in amber and the cleaned mesh in dashed cyan.
+See the initial views of [A06_25](../../exports/bcat_apical/day4p5_A06_25/2aa88097faf3b1/preview.png),
+[A06_31](../../exports/bcat_apical/day4p5_A06_31/0a09dc4c865aa3/preview.png) and
+[A06_61](../../exports/bcat_apical/day4p5_A06_61/51ced0ba6b7a7d/preview.png).
+
+The largest enclosed background component defines the lumen. On a
+0.5 µm grid apply a 1 µm opening and 0.85 µm Gaussian smoothing, retain
+a single closed surface and simplify to 5,000 vertices. One subdivision
+provides 19,994 fluorescence sampling sites on the same triangles.
+The straight normal points from the lumen into tissue. The initial mean
+covers 1–3 µm, adjustable between 0 and 8 µm. **Processed** uses local
+contrast gain. **Base mesh only** shows the field at the 5,000 vertices.
+
+The closest surface point is saved for every nucleus. **Nearby nuclei**
+hides points projected farther than 30 µm and nuclei inside the lumen.
+The cutoff only affects display. **Review only** and **Show paths** expose
+these cases. See the [A06_31](../../exports/bcat_apical/day4p5_A06_31/0a09dc4c865aa3/long_projections.png)
+and [A06_61](../../exports/bcat_apical/day4p5_A06_61/51ced0ba6b7a7d/long_projections.png)
+sections where apparent lumen regions lack an inner mask contour.
+Check these omissions before using apical evidence for any assignment.
+
+Run `python scripts/run_bcat_apical.py` to regenerate caches. The
+[manifest](../../exports/bcat_apical/manifest.json) links the PLY, nucleus CSV,
+profiles, mesh coordinates, settings and quality checks for each organoid.
+See the [summary](../../exports/bcat_apical/summary.csv) for mask distances
+and coverage. The inputs to `run(inputs=...)` may also be supplied directly.
+See `sources()` for the expected fields. New nucleus NPZs need
+`nuclei_xyz` in µm, `cell_id` and `source_row`.
+
+## Joint fit and review · stages 14–20
+
+The [joint notebook](14_17_joint_cell_fitting.ipynb) uses the pooled tracked
+projection from 11 and the independent final positions from 13. Run all cells
+to restore both Plotly widgets. Run the first two code cells to refresh
+the **Defects** view. It uses notebook 07's Bcat renderer with the
+optimized field and the stage 20 results.
+Red outlines mark crowded patches, amber outlines mark vacancies, and
+shared edges alternate colors. Hover over an amber square for patch details.
+Large white-rimmed circles are unassigned nuclei. Color shows projection
+depth in µm. Uncheck **Include depth flags** to omit possible second-layer
+nuclei from the display and crowding count. Switch to **All assignments**
+or **Bcat only** at the same angle.
+
+The comparison opens at **A06_61, nucleus 13646** with **Reviewed IDs**.
+Stages 17 and 19 show the combined effect of both automatic split passes.
+Orange lines mark added dividers. **Still crowded**, **Other splits** and
+**Weak dividers** use the same two checkpoints. The [69-page review](../../exports/bcat_joint_fit/19_reviewed_splits.pdf)
+covers both rounds of examples. Set `WRITE_REVIEW_PDF = True` to regenerate it.
+The [review table](../../exports/bcat_joint_fit/19_split_review.csv) includes
+the occupancy of every child. Both rounds of examples informed tuning.
+The [pooled ID list](reviewed_splits.json) is read only after fitting.
+
+Stage 18 tests straight walls with stage 17 nucleus positions fixed.
+Typical area comes from nearby singletons. An unusually large or
+elongated patch can justify a dim wall. Both children need distinct
+projections. The pass rechecks crowded children and preserves depth flags.
+**Elongated pairs** compares stages 18 and 19. Stage 19 rechecks all
+remaining pairs with at least one unflagged nucleus, using area relative
+to neighbors, aspect ratio, separation, child compactness and Bcat
+evidence. The [18 additional dividers](../../exports/bcat_joint_fit/19_elongated_splits.csv)
+include the six recent examples. Across both passes, all 67 distinct
+reviewed parents split. Of these, 54 have exactly one nucleus per child
+and 13 still have a crowded child. Another 75 parents outside the list
+split. Check the dim dividers carefully before using their adjacency.
+
+**Vacancy moves** and **Flagged moves** switch to stages 19 and 20.
+Orange borders mark the destinations in order of increasing clearance.
+Stage 20 considers only unmatched extras and directly adjacent patches
+containing no projections. It maximizes unflagged placements first, then
+total placements. It keeps existing assignments and depth flags, limits
+surface travel to 5 µm and favors interior endpoints away from bright
+Bcat. The [41 comparisons](../../exports/bcat_joint_fit/20_review.pdf)
+cover the stage 19 dividers and [23 moves](../../exports/bcat_joint_fit/20_vacancy_moves.csv).
+Seventeen moves have a depth flag and remain provisional.
+
+For the earlier experiment, select A06_61, nucleus 13610 in **Shown nuclei**.
+Compare **14 · Initial polygons** with **14b · Early splits** to inspect
+the [two missing dividers in patches 542 and 602](../../exports/bcat_joint_fit/A06_61_13610_splits.png).
+Orange lines highlight the recovered dividers. Choose **Early splits** below
+the meshes to browse the [accepted walls](../../exports/bcat_joint_fit/early_splits.csv).
+The new pass uses fixed, unflagged nucleus projections and can test two
+adjacent splits together before matching or locking any patches.
+The controls reuse saved checkpoints. To isolate later boundary changes choose
+**16 · Joint fit** and **17 · Topology**, then **Edited patches** and
+**Accepted edits**. Use **Previous** and **Next** to browse the
+[local views](../../exports/bcat_joint_fit/A06_31_edit.png).
+Click a nucleus to follow its ID across all stages. **Face case**
+orients the camera along the local outward normal.
+
+**Possible second layer** shows the full review set. **Flagged and assigned**
+isolates provisional matches in the right panel. The default threshold is
+1.75 times the local median depth. A gold diamond can be either assigned or
+unmatched. Every record retains its source row, cell ID and 3D position,
+including the 39 rows without a valid projection. No lineage decision is made.
+
+The [stage summary](../../exports/bcat_joint_fit/stages.png),
+[per-organoid results](../../exports/bcat_joint_fit/comparison.csv),
+[depth review](../../exports/bcat_joint_fit/review_depth.csv) and
+[accepted edits](../../exports/bcat_joint_fit/accepted_edits.csv) are in
+`exports/bcat_joint_fit/`. Use the [stage 20 manifest](../../exports/bcat_joint_fit/20_manifest.json)
+to locate polygons, per-nucleus assignments, adjacency tables and logs.
+Each record has a `folder` for stages 14–17, a `crowding_folder` for 18 and a
+`review_folder` for 19–20. Stage 20 uses the fixed stage 19 network. New
+moves have a path and travel score in place of a volumetric assignment cost.
+The [stage 18 metrics](../../exports/bcat_joint_fit/18_comparison.csv)
+are separate from the earlier stages.
+The notebook leaves 05, 07, 08 and the downstream graph preprocessing unchanged.
+The fit does not fill missing measurements with Voronoi polygons.
+
+From the project root, `python scripts/run_bcat_review.py` runs the default
+fit through stage 20, reusing cached stages. Use `python scripts/run_bcat_crowding.py`
+to stop at stage 18. For stages 14–17 alone use
+`python scripts/run_bcat_joint_fit.py`. Add `--organoid day4p5_A06_31` to that
+command to process just one specimen.
+`--force` repeats matching and optimization while reusing the initial
+polygons and microscopy evidence. `python scripts/check_bcat_joint_fit.py`
+checks the three saved runs and compares the first straight-edge fit
+with and without its added shape penalty.
+
+## Earlier projection and contrast defaults
+
+The preferred settings in notebooks 02–05 remain fixed 3–5 µm inward-normal mean intensity,
 followed by continuous local contrast gain. Projection and contrast viewers retain
 the original per-organoid display limits. Notebook 04 applies gain above the
 estimated background while preserving values at or below it, and exports both

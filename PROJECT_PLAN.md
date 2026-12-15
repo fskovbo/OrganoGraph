@@ -2151,3 +2151,214 @@ without applying Voronoi fallback during this development phase.
   and rendered the surfaces and section views. Notebook runtime was
   2.43 s from cache. No active runs. Next review the five final pairs
   within 1 µm and compare stages 4 and 5 before changing assignments.
+
+### Joint Bcat boundary fitting and nucleus assignments — 2026-12-14
+
+- Implemented stages 14–17 in `notebooks/bcat/14_17_joint_cell_fitting.ipynb`.
+  Run all cells in SphericalHarmonics to restore linked mesh and local
+  comparisons. The input field comes from 11 and the independent endpoints
+  and paths from 13. Notebook 05 and the production graph pipeline keep their
+  original defaults. No Voronoi filling or lineage exclusion in this experiment.
+- Stage 14 adds a light perimeter-to-square-root-area penalty during mesh
+  refinement and uses a 0.45 geometry weight on straight polygons. A paired
+  control holds the mesh initialization fixed. Adding the polygon term
+  decreased the 90th percentile of q on A06_25/31/61 from 4.400/4.608/4.329
+  to 4.362/4.463/4.265 with up to 0.39 percentage points lower initial
+  membrane support. The areas in the shape prior are tangent approximations.
+- Stage 15 uses sparse partial matching with trajectory and depth costs.
+  A 1.75× local depth ratio triggers a review flag. All 2,346 rows retain
+  their source index and cell ID, including 39 with no projection and 217
+  flagged for review. Stage 16 raises the geometry weight to 1.25, keeps
+  397 protected identities and boundaries fixed, and alternates junction
+  descent and matching. Stage 17 refits competing local topologies and
+  rematches globally. All three organoids still changed at pass three, so the
+  limit was increased to eight. Passes 5/8/7 accepted no further edits.
+- Across all specimens the number matched rose from 1,880 to 1,885 to
+  1,910. The final fit has 2,051 polygons, 141 vacancies, 194 unflagged
+  projected nuclei unmatched and 14 provisional matches with depth flags.
+  There were 96 accepted proposals out of 3,497 considered, including
+  31 neighbor exchanges, 31 merges, 27 splits and 7 merge/resplits.
+  All five pairs under 1 µm have at least one depth flag. These consistency
+  measures are not cell identity validation.
+- `scripts/run_bcat_joint_fit.py` and `scripts/check_bcat_joint_fit.py` build
+  and check the cached data. `exports/bcat_joint_fit/manifest.json` maps each
+  organoid to the per-stage nuclei, patches, adjacency, curves, histories
+  and proposals. `pooled.csv`, `comparison.csv`, `stages.png`, `review_depth.csv`,
+  `accepted_edits.csv`, `close_pairs.csv`, `vacant_patches.csv`,
+  `unmatched_unflagged.csv` and `no_projection.csv` support review.
+- Checked source identities against the original feature CSV and its hash,
+  geometric consistency, containment and energy accounting at all stages.
+  173 targeted tests and 6 subtests passed in organoid-gnn. The optional
+  xatlas test skipped there passed separately in SphericalHarmonics.
+  A synthetic missing-wall test restored both matches and rejected a split
+  with no ridge and only one ordinary-depth seed.
+- Repeating assignment and optimization with the cached inputs reproduced
+  all 60 per-organoid CSVs byte for byte and all 12 sets of boundary
+  coordinates, cycles and segments exactly. The final notebook executed
+  in 2.82 s from cache. Checked linked cameras, marker selection, case
+  browsing, color and edge controls on all three organoids. Rendered the
+  A06_31 comparison and close-ups. No active runs. Next inspect the 14
+  provisional depth matches, weak dividers and 21 vacancies that contain
+  an unassigned projected nucleus before deciding on a monolayer policy.
+
+### Recovering missing walls before assignment — 2026-12-15
+
+- Added 14b in `notebooks/bcat/14_17_joint_cell_fitting.ipynb` and
+  `src/organograph/segmentation/joint_splits.py`. Use the original notebook 13
+  endpoints as fixed landmarks before assignments or locks. Consider large
+  6–10 sided parents even when the degree and shape index look acceptable.
+  Test paired dividers on a shared side first, then isolated splits. Keep
+  previous junctions fixed, require distinct unflagged interiors, and check
+  local signal, shape, areas, shared edges and neighboring memberships.
+- The notebook opens at A06_61 nucleus 13610. The two original heptagons
+  542 and 602 became four hexagons (542, 804, 602, 805), each with one
+  assigned nucleus and zero displacement through 17. See
+  `exports/bcat_joint_fit/A06_61_13610_splits.png`, `early_splits.csv`,
+  `early_comparison.csv` and `14b_proposals.csv` in the run directories
+  mapped by the manifest. The earlier fit remains cached.
+- Reran all three organoids. All 1/3/6 new walls survived through 17.
+  Matches changed from 1,910 to 1,919, patches with multiple unflagged
+  nuclei from 160 to 152 and vacancies from 141 to 143. This run's
+  `early_split_assignment_changes.csv` lists the 11 gained and two lost
+  matches relative to the Dec 14 fit. A06_31 still accepted one topology
+  change at the eight-pass limit. A06_25 and A06_61 stopped with no edits.
+- Ran 175 tests and six subtests in organoid-gnn, plus the skipped optional
+  xatlas test in SphericalHarmonics. Synthetic paired and single erased walls
+  were recovered with fixed anchors. Flagging the extra nuclei prevented
+  those splits. Validated all checkpoints, viewer controls and the executed
+  notebook (3.75 s from cache). No active runs. Next inspect A06_31 patch
+  58, which had very weak divider support, and A06_61 nuclei 13793 and
+  13857, which lost matches after the later optimization.
+
+### Whole-organoid stage 17 viewer — 2026-12-15
+
+- Added the final-assignment Plotly viewer above the paired viewer in
+  `notebooks/bcat/14_17_joint_cell_fitting.ipynb`. The current stage 17
+  assignments and geometry remain unchanged. The shared scale uses the
+  original 0–20 µm projection distance. Large markers denote unassigned
+  nuclei. Cyan and pink indicate multiple projections and no assignment,
+  respectively. The 81 edges shared by these categories alternate colors.
+- Executed and validated the notebook in SphericalHarmonics in 3.91 s from
+  cache. Checked marker data, highlighted IDs, total border lengths, camera
+  reset and controls on all three organoids. All 18 joint-fit tests passed.
+  Preview in `exports/bcat_joint_fit/A06_61_final_assignments.png`. No
+  active runs. Use the first viewer to review vacancies and crowded patches.
+- Restored the processed Viridis field by default in the whole-organoid
+  viewer. **Bcat only** hides the overlays and shows the intensity scale.
+  Checked the data, limits and toggle on all three organoids against the
+  paired viewer and reran the notebook from cache in 3.89 s. Compare
+  `exports/bcat_joint_fit/A06_61_final_bcat.png` with the assignment view.
+- Simplified the final viewer using the same mesh renderer and plotting
+  module reload pattern as notebook 07. The new **Defects** default shows
+  only crowded (red) and vacant (amber) boundaries, unassigned nuclei and
+  their partners. **All assignments** and **Bcat only** retain the camera.
+  Tested all modes on all three organoids, ran the 18 joint-fit tests,
+  rendered the three A06_61 previews, and executed the notebook in 4.15 s.
+  Confirmed the saved first widget contains the visible 71,998-value Bcat
+  trace. Rerun the first two code cells in VS Code to refresh the live widget.
+- 2026-12-15 · Bcat stage 18 revisits residual crowding with fixed stage 17
+  endpoints. It uses local singleton areas, a soft side-count penalty and
+  straight shared walls, then rechecks crowded children. A depth flag alone
+  no longer vetoes a split. Very long flagged projections require a clear
+  ridge. Every original record, flag and previous match is retained.
+  Run `scripts/run_bcat_crowding.py` or the updated
+  `notebooks/bcat/14_17_joint_cell_fitting.ipynb`. The output paths are in
+  `exports/bcat_joint_fit/18_manifest.json`. The notebook resolves
+  `notebooks/bcat/reviewed_splits.json` after fitting, with results in
+  `18_split_review.csv` and `18_reviewed_splits.pdf` in the same export area.
+  All 61 distinct reviewed parents split, including all 43 double occupancies.
+  48 now have one nucleus per child, 13 retain a crowded child. The remaining
+  unassigned listed IDs are A06_31 5926 and 6473 and A06_61 13107 and 13784.
+  64 additional parents split. Unflagged crowding fell from 152 to 66,
+  shape alerts rose from 442 to 533 and 28 new matches carry depth flags.
+  Completed 102 tests and 6 subtests, reloaded all three networks and verified
+  curves and containment, exercised both widgets, executed the notebook from
+  cache in 5.17 s and verified the 63-page PDF. No active runs. Next review
+  the weak dividers, additional splits and residual crowding against Bcat.
+  These tuning examples do not independently establish segmentation accuracy.
+- 2026-12-15 · Bcat stages 19–20. Fit the six human-confirmed pairs in
+  `notebooks/bcat/confirmed_splits.csv` at fixed positions after automatic
+  refinement. All six ended with one resident per child. Then filled 24
+  adjacent empty polygons (8/11/5 for A06_25/31/61) within 5 µm. Unflagged
+  candidates have first priority. All 18 flagged moves remain provisional.
+  Compared with stage 18, crowding fell from 210 to 182 and vacancies from
+  143 to 119. One additional shape alert. Stage 20 leaves all walls fixed.
+  Run `scripts/run_bcat_review.py` or the updated joint notebook. The
+  `exports/bcat_joint_fit/20_manifest.json` records each `review_folder`.
+  See `19_reviewed_splits.csv`, `20_vacancy_moves.csv` and `20_review.pdf`
+  in the same exports directory. Ran 105 tests and 6 subtests, tested the
+  controls for all three organoids, ran the notebook from cache in 5.38 s
+  and verified every final pair, move and PDF label. No active runs.
+  Next inspect the provisional moves, especially A06_31 6700 and 6734
+  with less than 0.5 µm clearance, and the dim divider at A06_31 6355.
+- 2026-12-15 · Supersedes the previous Bcat stage 19 procedure. No
+  reviewed IDs or pairs enter the fit. Stage 19 checks elongated pairs
+  automatically using local area, aspect, separation, child geometry and
+  Bcat evidence. Both example lists are now in
+  `notebooks/bcat/reviewed_splits.json` for post-fit review only. Stages
+  18–19 split all 67 distinct reviewed parents among 69 examples. 54 have
+  singleton children and 13 retain a crowded child. Stage 19 added 18
+  dividers, including the six recent cases. Stage 20 filled 23 vacancies
+  (17 flagged). See `exports/bcat_joint_fit/20_manifest.json`,
+  `19_split_review.csv`, `19_elongated_splits.csv`, `19_reviewed_splits.pdf`
+  and `20_review.pdf`. Checked the 69 and 41 pages, exercised the new
+  comparison filters and executed the joint notebook in 5.96 s from cache.
+  These tuning examples do not independently measure generalization.
+- 2026-12-15 · Optional apical inspection only. Ran
+  `scripts/run_bcat_apical.py` and executed
+  `notebooks/bcat/21_apical_mesh_and_projection.ipynb` in 4.35 s from
+  cache. See `exports/bcat_apical/manifest.json` and `summary.csv` for
+  meshes, original nuclei and closest surface points, Bcat profiles,
+  sections and previews. Each single closed mesh has 5,000 vertices.
+  A 1 µm opening and 0.85 µm smoothing preserved the A06_61 neck.
+  Bcat defaults to a mean 1–3 µm into tissue with local gain. All 2,346
+  nuclei are retained, with 244 projections longer than 30 µm and one
+  starting in the lumen. Rechecked the PLYs, endpoints and source rows,
+  rendered and exercised all three views, and ran 122 tests plus six
+  subtests. No active runs. Next inspect missing lumen regions on A06_31
+  and A06_61 in the raw sections and review long paths. No apical fitting,
+  assignment, reassignment or basal corrections from these data.
+- 2026-12-15 · Bcat notebook 22 extends the optional apical branch. Reused the
+  calibrated basal mesh order and saved HKS crypt coordinates. Recovered
+  A06_31 crypts 1 and 2 and A06_61 crypt 0 using local DAPI and Bcat.
+  A06_25 was unchanged. Connected separated cavities and reinforced thin
+  necks via internal minimum-cost paths with a nominal radius of 1.8 µm.
+  Preserved input TIFFs, source IDs, 3D nuclei and basal assignments. All
+  three meshes were closed, connected, 5,000 vertices and Euler 2. Long
+  projections (>30 µm) fell from 244 to zero. A06_31 6480 remains inside
+  the lumen. No apical polygon fitting, position correction or assignment.
+  Run `scripts/run_bcat_apical_repair.py` and
+  `notebooks/bcat/22_recover_crypts_and_track_apical_bcat.ipynb`.
+  `exports/bcat_apical_repair/manifest.json` identifies corrected TIFFs,
+  provenance, paths, meshes, projections and trajectory data. See
+  `metrics.csv`, `crypts.csv` and `summary.csv` in the same directory.
+  The apical tracker reuses the pooled 11 configuration with normals
+  reversed for sampling, 0.5–4 µm starts, a 0.035/µm depth penalty
+  and a 1–3 µm straight fallback. Tracked contrast increased on each
+  organoid versus the fixed mean. Continuity decreased on each. All saved
+  trajectory centers sampled tissue. Ran 126 tests and 6 subtests including
+  synthetic dark-route and narrow-neck cases. Executed notebook 22 from
+  cache in 4.33 s, exercised all modes and rendered the six mesh previews.
+  No active runs. Next inspect the uncertain A06_31 bridges of about 15.5
+  and 17.7 µm and contrast versus continuity before using apical evidence.
+- 2026-12-15 · Added the toggleable registered basal surface and opacity
+  slider to notebook 22. Uses the same physical XYZ mesh as the basal
+  containment check. Re-executed the notebook from cache in 4.3 s and
+  checked visibility, opacity, camera, sample switching and containment
+  on all three organoids. See `basal_overlay.png` in each folder listed
+  in `exports/bcat_apical_repair/manifest.json`. No active runs. Next
+  inspect the crypt necks with **Show basal mesh** on and nuclei hidden.
+- 2026-12-15 · Added the optional membrane-guided apical projection in
+  `notebooks/bcat/23_apical_nucleus_tracking.ipynb` and
+  `scripts/run_bcat_apical_nuclei.py`. Kept notebook 22 geometry, all
+  2,346 rows and the basal assignments. Three traces retain flagged
+  closest-point fallbacks. See `exports/bcat_apical_nuclei/manifest.json`,
+  `comparison.csv`, and the listed folders for XYZ paths, per-cell CSVs,
+  mesh and raw-section previews. Among 566 neck nuclei, counts with a
+  projected neighbor under 1 µm were 104 originally, 139 after independent
+  search and 32 after the optional tie-break. Whole-organoid counts within
+  2 µm rose from 912 to 1,003. These are fit diagnostics. Ran 132 tests
+  and 6 subtests, executed notebook 23 from cache in 2.25 s and checked
+  the linked paths, filters, ID selection and original viewer. No active
+  runs. Next inspect the 103 tie-break changes at necks and cases on
+  inferred tubes before using apical evidence for basal double occupancy.

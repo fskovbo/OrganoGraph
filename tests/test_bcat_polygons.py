@@ -18,17 +18,19 @@ def plane(n=65,step=.5,curved=False):
     return SimpleNamespace(v=v,f=f)
 
 
-def honeycomb():
-    mesh=plane();surface=SurfaceGraph(mesh);geometry=SurfaceGeometry(surface)
+def honeycomb(outer_ring=False):
+    mesh=plane(n=89 if outer_ring else 65);surface=SurfaceGraph(mesh);geometry=SurfaceGeometry(surface)
     centers=np.array([(x+(3 if j%2 else 0),y) for j,y in enumerate(np.arange(-6,40,3*np.sqrt(3))) for x in np.arange(-6,40,6)])
     vor=Voronoi(centers);network=PolygonNetwork(geometry,np.zeros(len(mesh.v)),np.ones(len(mesh.v)),
         PolygonParameters(topology_rounds=1,max_changes_per_round=1,proposals_to_refine=3))
+    if outer_ring:
+        vor.vertices[:] += 6.
     mapping={}
     for i,point in enumerate(centers):
         region=vor.regions[vor.point_region[i]]
         if not region or -1 in region:continue
         xy=vor.vertices[region]
-        if np.any(xy<1) or np.any(xy>31):continue
+        if np.any(xy<1) or np.any(xy>mesh.v[:,0].max()-1):continue
         for k in region:
             if k not in mapping:mapping[k]=network.add_corner(np.r_[vor.vertices[k],0.])
         cycle=tuple(mapping[k] for k in region)

@@ -104,17 +104,19 @@ def reduce_surface_profiles(profiles, offsets_um, *, min_depth_um, max_depth_um)
 def project_volume_to_surface(
     mesh, volume_zyx, *, spacing_zyx, depths_um=(5., 10., 20.),
     origin_xyz=(0., 0., 0.), step_um=0.25, labels_zyx=None, label_id=None,
-    batch_vertices=2048, return_profiles=False,
+    batch_vertices=2048, return_profiles=False, direction="inward",
 ):
-    """Project inward normal-line samples onto the corresponding surface vertex.
+    """Project normal-line samples onto the corresponding surface vertex.
 
     Coordinates: mesh and origin are XYZ in µm; image arrays and spacing are
     ZYX. Voxel index (0,0,0) has physical center ``origin_xyz``. Sampling points
-    are ``v - t * outward_normal``. The original mesh/image are never changed.
+    are ``v - t * outward_normal`` by default. For an enclosed lumen choose
+    direction="outward" to sample into tissue and stop on lumen reentry.
+    Returned normals always point out of the enclosed volume.
 
     Intensities use trilinear interpolation, including fractional results from
-    integer images. Samples outside the image or mesh are missing, not zero.
-    Each line stops permanently at its first mesh exit. If labels are supplied,
+    integer images. Samples outside the image or on the wrong side of
+    the surface are missing. Each line stops permanently on crossing back. If labels are supplied,
     only the requested organoid is retained (nearest-neighbor label sampling):
     skip a possible initial gap between mesh and label, then stop at the first
     missing/mismatched sample after entry. Thus rays do not resume beyond a
@@ -134,6 +136,9 @@ def project_volume_to_surface(
     """
     import igl
 
+    if direction not in ("inward", "outward"):
+        raise ValueError("direction must be inward or outward")
+    sign = 1 if direction == "outward" else -1
     if volume_zyx.ndim != 3 or min(volume_zyx.shape) < 2:
         raise ValueError("volume_zyx must be a nonempty 3D image (each dimension >= 2)")
     spacing = np.asarray(spacing_zyx, dtype=float)
@@ -160,7 +165,7 @@ def project_volume_to_surface(
     profiles = np.full((len(surface.v), len(offsets)), np.nan, dtype=np.float32)
     for start in range(0, len(surface.v), batch_vertices):
         stop = min(start + batch_vertices, len(surface.v))
-        points = surface.v[start:stop, None, :] - offsets[None, :, None] * normals[start:stop, None, :]
+        points = surface.v[start:stop, None, :] + sign * offsets[None, :, None] * normals[start:stop, None, :]
         coordinates = ((points - origin) / spacing[::-1])[..., ::-1]
         image_shape = np.asarray(volume_zyx.shape)
         in_bounds = ((coordinates >= 0) & (coordinates <= image_shape - 1)).all(axis=-1)
@@ -168,12 +173,12 @@ def project_volume_to_surface(
             points.reshape(-1, 3), surface.v, surface.f,
             igl.SIGNED_DISTANCE_TYPE_PSEUDONORMAL,
         )
-        inside = signed.reshape(points.shape[:2]) <= 1e-7
-        inside = np.logical_and.accumulate(inside, axis=1)
+        on_side = sign * signed.reshape(points.shape[:2]) >= -1e-7
+        on_side = np.logical_and.accumulate(on_side, axis=1)
         coords = coordinates.reshape(-1, 3).T
         intensity = map_coordinates(volume_zyx, coords, order=1, mode="constant",
                                      cval=np.nan, prefilter=False, output=np.float32).reshape(points.shape[:2])
-        valid = in_bounds & inside & np.isfinite(intensity)
+        valid = in_bounds & on_side & np.isfinite(intensity)
         if labels_zyx is not None:
             sampled_labels = map_coordinates(labels_zyx, coords, order=0, mode="constant",
                                               cval=0, prefilter=False).reshape(points.shape[:2])

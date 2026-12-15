@@ -47,6 +47,7 @@ class PolygonParameters:
     topology_rounds: int = 2
     max_changes_per_round: int = 60
     proposals_to_refine: int = 2
+    geometry_weight: float = 0.
 
     def __post_init__(self):
         for name,value in asdict(self).items():
@@ -213,14 +214,27 @@ class PolygonNetwork:
         self.geometry=geometry; self.evidence=evidence; self.quality=quality; self.p=parameters
         self.xyz={}; self.anchors={}; self.coordinates={}; self.node_charts={}; self.node_limits={}
         self.cells={}; self.cell_normals={}; self.edge_charts={}; self.new_edges=set(); self.source_cells={}
-        self.omitted=[];self.saved_curves={}
+        self.omitted=[];self.saved_curves={};self.area_targets={}
 
     def clone(self):
         result=copy(self)
         for key in ('xyz','anchors','coordinates','node_charts','node_limits','cells','cell_normals','edge_charts','source_cells','saved_curves'):
             setattr(result,key,getattr(self,key).copy())
         result.new_edges=self.new_edges.copy(); result.omitted=self.omitted.copy()
+        result.area_targets=self.area_targets.copy()
         return result
+
+    def set_area_targets(self):
+        """Freeze local scales before fitting so an edit cannot change its own prior."""
+        areas={c:self.cell_shape(c)['area'] for c in self.cells}
+        nearby=defaultdict(set)
+        for incident in self.edges().values():
+            for c in incident:
+                nearby[c].update(set(incident)-{c})
+        typical=float(np.median([a for a in areas.values() if a>0]))
+        for c in self.cells:
+            samples=[areas[x] for x in nearby[c] if areas[x]>0]
+            self.area_targets[c]=float(np.median(samples)) if len(samples)>=3 else typical
 
     def add_corner(self,point,*,new=False):
         k=max(self.xyz,default=-1)+1; point=np.asarray(point,float)
@@ -297,8 +311,20 @@ class PolygonNetwork:
         # Avoid making artificial sides by inserting nearly collinear corners.
         angle=float(np.sum((np.maximum(15-turns,0)/15)**2+(np.maximum(turns-150,0)/30)**2))
         size=max(self.p.min_area_um2/max(area,1e-9)-1,0)**2+max(area/self.p.max_area_um2-1,0)**2
-        return dict(cost=self.p.side_penalty*side+self.p.area_penalty*size+self.p.angle_penalty*angle,
-                    area=float(area),sides=len(cycle),valid=True,min_turn_deg=float(turns.min()))
+        cost=self.p.side_penalty*side+self.p.area_penalty*size+self.p.angle_penalty*angle
+        # Use the same tangent chart for perimeter and area. This is a soft
+        # shape prior, not a measurement of surface area on a folded mesh.
+        q=float(lengths.sum()/np.sqrt(area))
+        if self.p.geometry_weight:
+            from .bcat_anomaly import polygon_aspect
+            aspect=polygon_aspect(uv)
+            target=self.area_targets.get(cell,area)
+            signed=np.where(incoming[:,0]*outgoing[:,1]<incoming[:,1]*outgoing[:,0],-turns,turns)
+            cost+=self.p.geometry_weight*(
+                1.8*max(q-3.78,0.)**2 + .75*max(aspect-1.42,0.)**2
+                +1.8*np.log(area/target)**2 + .11*np.sum(((signed-60.)/40.)**2))
+        return dict(cost=float(cost),area=float(area),sides=len(cycle),valid=True,
+                    min_turn_deg=float(turns.min()),shape_index=q)
 
     def anchor_cost(self,k):
         return self.p.corner_anchor_penalty*float(np.sum(self.coordinates[k]**2))/self.node_limits[k]**2
@@ -312,7 +338,7 @@ class PolygonNetwork:
     def used_corners(self):
         return sorted(set(k for cycle in self.cells.values() for k in cycle))
 
-    def optimize(self,corners=None,steps=None):
+    def optimize(self,corners=None,steps=None,cell_cost=None):
         edges=self.edges(); corners=self.used_corners() if corners is None else sorted(set(corners))
         incident={k:[e for e in edges if k in e] for k in corners}
         cells={k:[c for c,cycle in self.cells.items() if k in cycle] for k in corners}
@@ -322,7 +348,8 @@ class PolygonNetwork:
             for k in corners:
                 if k not in self.node_charts: continue
                 def local_cost():
-                    return sum(self.edge_stats(e)['cost'] for e in incident[k])+sum(self.cell_shape(c)['cost'] for c in cells[k])+self.anchor_cost(k)
+                    extra=sum(cell_cost(self,c) for c in cells[k]) if cell_cost else 0.
+                    return sum(self.edge_stats(e)['cost'] for e in incident[k])+sum(self.cell_shape(c)['cost'] for c in cells[k])+self.anchor_cost(k)+extra
                 original_uv=self.coordinates[k].copy(); original_xyz=self.xyz[k].copy()
                 before=local_cost(); best=before; best_uv=original_uv; best_xyz=original_xyz
                 for delta in np.array([[1,0],[-1,0],[0,1],[0,-1]])*step:
@@ -425,6 +452,7 @@ def split_proposal(network,cell,i,j,points=None):
     first=tuple(expanded[a:b+1]);second=tuple(expanded[b:]+expanded[:a+1])
     child=max(trial.cells)+1;trial.cells[cell]=first;trial.cells[child]=second
     trial.cell_normals[child]=trial.cell_normals[cell];trial.source_cells[child]=trial.source_cells[cell]
+    if cell in trial.area_targets:trial.area_targets[child]=trial.area_targets[cell]
     edge=tuple(sorted(new));trial.new_edges.add(edge)
     return trial,dict(kind='split',cell_a=cell,cell_b=child,new_corners=new,new_edge=edge)
 
@@ -449,6 +477,7 @@ def merge_proposal(network,edge):
     xyz=np.array([trial.xyz[k] for k in loop])
     if _signed_area((xyz-xyz.mean(axis=0))@_basis(trial.cell_normals[a]))<0:loop=loop[::-1]
     trial.cells[a]=tuple(loop);del trial.cells[b];trial.cell_normals.pop(b)
+    trial.area_targets.pop(b,None)
     trial.source_cells[a]=tuple(sorted(set(trial.source_cells[a]+trial.source_cells.pop(b))))
     graph=defaultdict(set)
     for u,v in trial.edges():graph[u].add(v);graph[v].add(u)

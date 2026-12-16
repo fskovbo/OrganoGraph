@@ -1,6 +1,6 @@
 # Bcat surface analysis
 
-Seventeen notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
+Twenty-four notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
 **SphericalHarmonics** kernel. Each notebook finds the project root automatically,
 including when launched from this subfolder.
 
@@ -23,6 +23,25 @@ including when launched from this subfolder.
 | [21 · Apical mesh and projection](21_apical_mesh_and_projection.ipynb) | Inspect lumen cleanup, raw sections and apical Bcat with distance-colored nuclei. This optional branch performs no fitting or assignment. |
 | [22 · Recover crypt lumens and track apical Bcat](22_recover_crypts_and_track_apical_bcat.ipynb) | Compare corrected and original masks and straight and trajectory-based projections. Inspect detected crypts, inferred tubes, support and selected depth. |
 | [23 · Follow lateral membranes from nuclei to the apical surface](23_apical_nucleus_tracking.ipynb) | Compare five projection methods in 3D, filter neck nuclei and inspect raw Bcat along individual paths. |
+| [24 · Track lateral membranes from both sides](24_bidirectional_membrane_tracking.ipynb) | Compare dense apical Bcat, guidance from both walls, depth selection and filtering. Inspect membrane round trips, new nucleus routes and the previous results. |
+| [25 · Adaptive apical Bcat and mesh alignment](25_adaptive_apical_refinement.ipynb) | Compare all eight combinations of adaptive integration, joint trajectory fitting and apical mesh alignment. Inspect individual Bcat paths, synthetic controls and crypt necks. |
+| [26 · Following nuclei from crowded crypt necks into the villus](26_apical_nucleus_routes.ipynb) | Compare alternative 3D routes, inspect coverage and trajectory checks, and review nucleus changes on local Bcat maps and raw TIFF sections. |
+| [27 · Apical polygons and nucleus occupancy](27_apical_polygon_fitting.ipynb) | Fit shared Bcat boundaries before considering nuclei. Inspect direct hits, empty and crowded patches, and an optional shared-edge preview. |
+| [28 · Apical refinement and basal matching](28_apical_refinement_and_basal_matching.ipynb) | Review new dividers, compare basal assignments to stage 20 and inspect raw Bcat through possible layer pairs. |
+| [29 · Nucleus registration, deep projections and 3D Bcat conflicts](29_nucleus_registration_and_3d_conflicts.ipynb) | Compare coordinate frames, track nuclei past the primary cutoff, inspect 3D membrane evidence and review gained and lost assignments by cell ID. |
+| [30 · Per-organoid registration and local polygon reconstruction](30_local_reconstruction_and_validation.ipynb) | Check independent XYZ translations, compare local fits against basal Bcat, inspect weak dividers and vacancies, and test recovery of synthetic errors. |
+| [31 · Following membranes through the tissue](31_tissue_wall_tracking_and_joint_review.ipynb) | Rotate the two surfaces around a candidate wall, inspect raw cross sections and compare global layer pairs, joint polygon fits and vacancy diagnoses. |
+
+Notebook 31 opens with **per-organoid coordinate correction enabled**. Set
+`MODE = 'off'` before the first cell to use unshifted measurements. The two
+viewers compare the notebook 30 fit with the joint review and show individual
+candidate walls in 3D. A colored strip marks the path being evaluated, including
+weak sections. Keep possible and conflicting pairs available for lineage review.
+The [saved comparison](../../exports/bcat_tissue_review/study_3465b9f40cb69e/summary.csv)
+and [vacancy gallery](../../exports/bcat_tissue_review/study_3465b9f40cb69e/vacancy_examples.png)
+use the automatic frame. Running `scripts/run_bcat_tissue_review.py` from the
+project environment defaults to unshifted measurements. Use `--mode auto --checks 4`
+to reproduce the automatic study with its hidden-edge checks.
 
 The workflow is **01 → 02 → 04 → 03 → 05**. Notebook 05 now reuses notebook
 03's nucleus-projection caches for its overlay. The method-comparison views in
@@ -94,6 +113,250 @@ and **Pair under 1 µm** to inspect possible collisions. The
 [per-organoid changes](../../exports/bcat_nucleus_paths/changes.png)
 use the same 05 polygons throughout. Projection changes are experimental
 and do not alter the assignments in 07 and 08.
+
+## Per-organoid calibration and local edits · notebook 30
+
+**The viewer starts on automatic registration.** It estimates each
+translation from Bcat alone. It checks consistency across spatial octants
+and improvement on held-out nuclei. Failed checks issue a warning and
+retain original coordinates. The header shows the selected translation
+in XYZ microns. The comparison also includes the old manual trial for
+these three images only. No shift is assumed for future acquisitions.
+
+Run the first two code cells in SphericalHarmonics. Choose **off** for
+the original coordinates or set both `INCLUDE_AUTOMATIC` and
+`INCLUDE_MANUAL` to `False` to exclude translated fits entirely.
+All modes retain the deep tracking and 3D review from notebook 29.
+Choose a case under **Whole organoid** and switch stages for a fixed view.
+Use cell IDs to compare registration modes. Patch numbers can change.
+
+The local review fits alternative junctions and straight edges with the
+outer perimeter fixed. It retains existing owners and all source nuclei.
+Layer links that were reconsidered are marked in `pairs.csv`. The vacancy
+review checks short transfers, replacement dividers and fragment merges.
+Possible missing detections remain vacant. The synthetic checks use
+copies of the pre-edit fit, with no change to the original images or tables.
+
+After preparing the inputs to notebook 29, run any of the following from
+the project root. Registration defaults to off. Manual mode requires
+an explicit organoid and translation.
+
+```bash
+python scripts/run_bcat_local_review.py --mode off
+python scripts/run_bcat_local_review.py --mode auto --tests 15
+python scripts/run_bcat_local_review.py --mode manual --organoid day4p5_A06_25 --offset-xyz-um -2.18 -2.18 0
+```
+
+In `exports/bcat_local_review/`, `comparison_*/studies.json` links to
+per-mode results. `identities.csv` tracks assignments by source cell,
+and `fixed_boundaries.csv` compares registration on a common set of
+stage 14 polygons. Study folders include settings, the final assignments,
+all edit decisions, and where applicable, `spatial_blocks.csv` and
+`validation.csv`. Stage folders retain the 3D polygon networks.
+
+## Experimental coordinate correction and conflict review · notebook 29
+
+**The notebook opens on a translated fit.** It adds **(−2.18, −2.18, 0) µm**
+to each measured nucleus in XYZ order for these three crops. The origin of
+this offset is unverified. Keep it off on new datasets until calibrated.
+The mesh, images, source measurements and notebook 28 exports stay unchanged.
+
+Run the first two code cells for the basal viewer. Uncheck **Translate
+measured XYZ** to use the original coordinates. Set
+`INCLUDE_TRANSLATED_TRIAL = False` before running to omit the trial entirely.
+Each setting selects a complete fit with its own basal and apical paths.
+Patch numbers can change across fits. Compare cell IDs using **No flags**
+and **Pairs + gained** or **Pairs + lost**. All three switches off reproduce
+notebook 28.
+
+- **Track beyond 20 µm** follows nuclei excluded from the primary fit. They
+  retain their IDs and can claim only a remaining vacant interior after review.
+- **3D Bcat review** compares lateral walls with membranes separating layers
+  on raw sections. It tests straight dividers and neighboring vacancies.
+  Pair flags remain provisional, even when the section favors a stack.
+- The raw slice viewer compares known positions on Bcat and DAPI. DAPI plays
+  no role in fitting, and the pipeline never generates additional nuclei.
+
+All corrections default to **off** in the Python API and command line.
+After preparing stages 14–20 and notebooks 26–28, reproduce the eight comparisons
+from the project root with
+
+```bash
+python scripts/run_bcat_registration.py --compare --offset-xyz-um -2.18 -2.18 0
+```
+
+For a single run, omit `--compare` and independently enable
+`--offset-xyz-um X Y Z`, `--track-deep` and `--use-volume` as needed.
+Under `exports/bcat_registration/`, each `comparison_*/` contains
+`summary.csv`, `assignment_changes.csv` and `runs.json` linking to the
+`run_*/` folders. Each run records settings in `manifest.json` and stores
+measured, offset and image coordinates in `nuclei.csv`. The notebook also
+exports `cutoff_cases.csv`, and the translated comparison adds the spatial
+scan and reverse-shift control under `registration/`.
+
+## Cross-surface review · notebook 28
+
+Run the first two code cells of [28](28_apical_refinement_and_basal_matching.ipynb)
+in **SphericalHarmonics** for the [final basal assignments](../../exports/bcat_two_surfaces/default/day4p5_A06_31/basal_pairs.png).
+Pink links likely layer pairs and cyan links possible pairs. Click a
+circle or diamond to [inspect both members](../../exports/bcat_two_surfaces/default/day4p5_A06_31/basal_pair_6013_6124.png).
+Circles mark basal-facing nuclei, diamonds their apical-facing partners.
+White rims indicate unassigned nuclei. Orange borders mark vacant patches.
+White borders mark patches containing multiple projected nuclei. Toggle
+the two outlines independently and hover over an edge for projected and
+assigned counts on either side. Filtering markers leaves these counts unchanged.
+
+The third code cell switches between surfaces. Toggle **Before** at the
+same camera angle. In **New walls**, cyan indicates local ridge support
+and orange indicates an inferred divider.
+The fourth code cell shows the original review examples, all apical edits,
+individual basal recoveries and raw Bcat cross-sections through layer
+candidates. Try [patch 805](../../exports/bcat_two_surfaces/default/day4p5_A06_61/patch_805.png)
+and [a candidate pair](../../exports/bcat_two_surfaces/default/day4p5_A06_31/pair_915.png).
+
+`scripts/run_bcat_two_surfaces.py` starts with direct notebook 27
+containment and the unchanged stage 20 basal results. It checks possible
+stacks in 3D before revisiting crowded apical polygons, then evaluates
+basal conflicts with the original and revised apical evidence. The list
+of 27 original patch IDs is used for [review](../../exports/bcat_two_surfaces/default/reviewed_patches.csv)
+after fitting. A complete split means exactly one projected occupant in
+each child. This is a geometric check and does not establish cell identity.
+
+The [manifest](../../exports/bcat_two_surfaces/default/manifest.json)
+locates both versions of each network. The [basal nucleus table](../../exports/bcat_two_surfaces/default/basal_nuclei.csv)
+retains original assignments and depth flags alongside provisional changes.
+The `Basal sole occupant` method accepts a unique projection in an unclaimed
+basal polygon even with weak apical support. It preserves the projection
+and excludes both members of any selected layer pair.
+In the [layer evidence table](../../exports/bcat_two_surfaces/default/apical_pairs.csv),
+`best` selects disjoint pairs, and `likely` additionally requires broad
+Bcat support and separation from competing partners. Review the raw
+sections before using these flags. No cells are combined or dropped.
+
+## Apical polygon fitting and direct occupancy · notebook 27
+
+Run the first three code cells of [27](27_apical_polygon_fitting.ipynb) in
+**SphericalHarmonics**. Rotate the Bcat mesh, click a nucleus or pick an
+empty patch in the close-up selector. Cyan marks empty patches, pink marks
+multiple occupancy and white marks a side shared by the two. The large
+white-rimmed nuclei have no unique hit. Static views are available for
+[A06_25](../../exports/bcat_apical_polygons/default/day4p5_A06_25/occupancy.png),
+[A06_31](../../exports/bcat_apical_polygons/default/day4p5_A06_31/occupancy.png)
+and [A06_61](../../exports/bcat_apical_polygons/default/day4p5_A06_61/occupancy.png).
+
+`scripts/run_bcat_apical_polygons.py` uses notebook 25's jointly tracked
+mean on the original apical surface and notebook 26's fixed endpoints.
+It fits polygons from Bcat and geometry alone, with the polygon fitter's
+length scales halved. The initial display uses notebook 26's filtered map.
+The **Fitting evidence** view shows the normalized field used in the fit.
+
+The [summary](../../exports/bcat_apical_polygons/default/summary.csv),
+[nuclei](../../exports/bcat_apical_polygons/default/nuclei.csv) and
+[patches](../../exports/bcat_apical_polygons/default/patches.csv) use
+organoid-local patch IDs. The [manifest](../../exports/bcat_apical_polygons/default/manifest.json)
+locates the fitted curves, geometry, rejected patches and source metadata.
+A patch ID of −1 means no unique hit. Occupancy −1 means an invalid fit.
+Each valid patch retains all its direct occupants, including flagged nuclei.
+
+**Edge preview** changes labels only for isolated double-to-empty pairs
+with one nucleus within 0.45 µm of their shared side and the other at
+least 0.90 µm away. The original columns are `patch_id` and `occupancy`.
+The alternative columns are `preview_patch` and `preview_occupancy`.
+The optional comparison reads basal stage 20 by cell ID and source row.
+No basal assignments are updated.
+
+## Competing apical nucleus routes · notebook 26
+
+Run the first two code cells of [26](26_apical_nucleus_routes.ipynb) in
+**SphericalHarmonics**. Start with **A06_31**, turn on **Overlay 24** and
+**Uncovered**, and alternate with **Compare with 24**. The third cell
+links a click on a nucleus to its before and after Bcat neighborhood or
+raw TIFF sections. Review **Shifts over 4 µm** in particular.
+
+The [A06_31 mesh](../../exports/bcat_apical_routes/default/day4p5_A06_31/mesh.png)
+and the largest shift in each region can also be inspected without WebGL
+in [crypt 1](../../exports/bcat_apical_routes/default/day4p5_A06_31/comparison_1.png),
+[crypt 2](../../exports/bcat_apical_routes/default/day4p5_A06_31/comparison_2.png),
+[crypt 3](../../exports/bcat_apical_routes/default/day4p5_A06_31/comparison_3.png)
+and [crypt 4](../../exports/bcat_apical_routes/default/day4p5_A06_31/comparison_4.png).
+The comparison uses the original mesh, notebook 24 nucleus paths and
+notebook 25 joint tracking. All specimens use the same settings. Branch
+labels define reporting regions only. Distances to persistent Bcat minima
+measure coverage and cannot establish individual cell identities.
+
+The [manifest](../../exports/bcat_apical_routes/default/manifest.json)
+locates the route arrays. See [measurements by region](../../exports/bcat_apical_routes/default/summary.csv)
+and [per-nucleus changes](../../exports/bcat_apical_routes/default/nuclei.csv).
+Run `PYTHONPATH=src python scripts/run_bcat_apical_routes.py` from the root
+with the 24 and 25 default artifacts, or run the synthetic controls
+with `PYTHONPATH=src python scripts/check_bcat_apical_routes.py`.
+
+## Adaptive apical projection · notebook 25
+
+Run the first two code cells of [25](25_adaptive_apical_refinement.ipynb)
+in **SphericalHarmonics**. Choose **2 · Joint tracking** and alternate with
+**Compare with 24** on an A06_61 neck. Inspect **1 + 2 + 3 · Combined**
+and the width and shift maps. The third code cell links a click on a wall
+path to two raw TIFF sections. The registered nucleus markers retain the
+original notebook 24 cell IDs, triangle coordinates and distance colors.
+
+The [manifest](../../exports/bcat_refinement/default/manifest.json) links
+the new 5,000-vertex apical meshes, paths and projection arrays.
+The [stage comparison](../../exports/bcat_refinement/default/metrics.csv)
+covers all eight combinations before and after ridge filtering. See also
+[band widths](../../exports/bcat_refinement/default/bands.csv),
+[edge agreement across layers](../../exports/bcat_refinement/default/agreement.csv),
+[mesh checks](../../exports/bcat_refinement/default/geometry.csv) and
+[the hidden interval test](../../exports/bcat_refinement/default/wall.csv).
+Joint tracking improves agreement between depths. The combined map loses
+some continuity, so compare it with notebook 24 before using the results
+for assignment. These tests use image features as proxies for true boundaries.
+
+| Sample | Notebook 24 | Joint tracking | All three |
+| --- | --- | --- | --- |
+| A06_25 | [Control](../../exports/bcat_refinement/default/day4p5_A06_25/baseline.png) | [Tracking](../../exports/bcat_refinement/default/day4p5_A06_25/joint.png) | [Combined](../../exports/bcat_refinement/default/day4p5_A06_25/combined.png) |
+| A06_31 | [Control](../../exports/bcat_refinement/default/day4p5_A06_31/baseline.png) | [Tracking](../../exports/bcat_refinement/default/day4p5_A06_31/joint.png) | [Combined](../../exports/bcat_refinement/default/day4p5_A06_31/combined.png) |
+| A06_61 | [Control](../../exports/bcat_refinement/default/day4p5_A06_61/baseline.png) | [Tracking](../../exports/bcat_refinement/default/day4p5_A06_61/joint.png) | [Combined](../../exports/bcat_refinement/default/day4p5_A06_61/combined.png) |
+
+Run `PYTHONPATH=src python scripts/run_bcat_refinement.py` from the project
+root with the notebook 24 default cache and the source TIFFs available.
+The synthetic controls in `scripts/check_bcat_refinement.py` also run in
+the notebook. Earlier meshes, masks, paths and assignments stay unchanged.
+
+## Bidirectional membrane tracking · notebook 24
+
+Run the first two code cells of [24](24_bidirectional_membrane_tracking.ipynb)
+in **SphericalHarmonics**. The first view shows the filtered Bcat field.
+Click **Compare with 22** to switch in place, or compare **05b** and **05c**
+to hold the depth interval fixed and vary basal guidance. **05d** applies
+the optional residual alignment. Pick **Crypt necks** or **All nuclei** to
+show nuclei. **Overlay 23** marks the previous positions in cyan. Run the
+next two code cells and click a round trip or nucleus to see raw sections.
+
+| Sample | Original field | Filtered field | Traces | Raw sections |
+| --- | --- | --- | --- | --- |
+| A06_25 | [Before](../../exports/bcat_lateral/day4p5_A06_25/138e70c7eb4ce2/506135b1fbc3b0/ce97692f35da7b/reference.png) | [After](../../exports/bcat_lateral/day4p5_A06_25/138e70c7eb4ce2/506135b1fbc3b0/ce97692f35da7b/filtered.png) | [Round trips](../../exports/bcat_lateral/day4p5_A06_25/138e70c7eb4ce2/506135b1fbc3b0/ce97692f35da7b/paths.png) | [Nucleus](../../exports/bcat_lateral/day4p5_A06_25/138e70c7eb4ce2/506135b1fbc3b0/ce97692f35da7b/sections.png) |
+| A06_31 | [Before](../../exports/bcat_lateral/day4p5_A06_31/4cee0d477c5e6c/df48d1ff7cba29/ce97692f35da7b/reference.png) | [After](../../exports/bcat_lateral/day4p5_A06_31/4cee0d477c5e6c/df48d1ff7cba29/ce97692f35da7b/filtered.png) | [Round trips](../../exports/bcat_lateral/day4p5_A06_31/4cee0d477c5e6c/df48d1ff7cba29/ce97692f35da7b/paths.png) | [Nucleus](../../exports/bcat_lateral/day4p5_A06_31/4cee0d477c5e6c/df48d1ff7cba29/ce97692f35da7b/sections.png) |
+| A06_61 | [Before](../../exports/bcat_lateral/day4p5_A06_61/26a119a7bd9efc/5a8f578ccebe0b/ce97692f35da7b/reference.png) | [After](../../exports/bcat_lateral/day4p5_A06_61/26a119a7bd9efc/5a8f578ccebe0b/ce97692f35da7b/filtered.png) | [Round trips](../../exports/bcat_lateral/day4p5_A06_61/26a119a7bd9efc/5a8f578ccebe0b/ce97692f35da7b/paths.png) | [Nucleus](../../exports/bcat_lateral/day4p5_A06_61/26a119a7bd9efc/5a8f578ccebe0b/ce97692f35da7b/sections.png) |
+
+The input artifacts come from 11, 12, 22 and 23. The 5,000-vertex geometry
+and earlier assignments stay unchanged. New samples evaluate the apical part
+of the raw TIFF, with 79,970 sites across the mesh. The directional estimates
+use Bcat from both sides. The filtered view and the raw band means are stored
+separately. The nucleus selector uses the unfiltered coherent band.
+
+See the [default manifest](../../exports/bcat_lateral/default/manifest.json)
+and [stronger tensor trial](../../exports/bcat_lateral/strong/manifest.json).
+Use `python scripts/run_bcat_lateral.py` to reproduce the default numerical
+run and `python scripts/check_bcat_lateral.py` for the synthetic controls.
+The notebook includes [surface metrics](../../exports/bcat_lateral/default/surface.csv),
+[neck checks](../../exports/bcat_lateral/default/necks.csv),
+[layer agreement](../../exports/bcat_lateral/default/alignment.csv),
+[round trips](../../exports/bcat_lateral/default/cycles.csv) and
+[nucleus comparisons](../../exports/bcat_lateral/default/nuclei.csv).
+The fitted signal is more fragmented in some regions. In particular,
+check the narrow inferred tubes and newly close pairs before considering
+any use for basal assignment.
 
 ## Optional apical nucleus tracking · notebook 23
 

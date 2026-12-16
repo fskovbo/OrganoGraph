@@ -5,21 +5,30 @@ from scipy import ndimage as ndi
 from ..projection.membrane_tracking import _basis
 
 
-def plot_path_sections(record, index, *, method='tracked', angle=0.):
+def plot_path_sections(record, index, *, method='tracked', angle=0., reference='closest'):
     """Show the original and selected routes at equal physical and intensity scales."""
+    results = record['nucleus_paths']
+    rows = (results[reference], results[method])
+    paths = [r['path'][index, :r['steps'][index]+1] for r in rows]
+    labels = ['Closest point' if reference == 'closest' else 'Notebook 23', method.replace('_',' ').capitalize()]
+    shift = np.linalg.norm(paths[1][-1]-paths[0][-1])
+    title = f"{record['cell_id'][index]}    ·    Endpoint shift {shift:.1f} µm"
+    return raw_sections(record, paths, labels, ['#5de3f7', '#ff9075'], title, angle)
+
+
+def raw_sections(record, paths, labels, colors, heading, angle):
+    """Two curved sections from a common origin, sharing transverse axis and scale."""
     import matplotlib.pyplot as plt
     import tifffile
 
     src = record['source']
     volume, mask = (tifffile.memmap(src[k], mode='r') for k in ('bcat', 'labels'))
-    results = record['nucleus_paths']
-    rows = (results['closest'], results[method])
-    start = record['nuclei_xyz'][index]
-    axis = rows[0]['xyz'][index]-start
+    start = paths[0][0]
+    axis = paths[0][-1]-start
     if np.linalg.norm(axis) < 1.e-6:
-        raise ValueError('This nucleus already lies on the mesh')
+        axis = np.array([0.,0.,1.])
     axis /= np.linalg.norm(axis)
-    lateral = results['tracked']['xyz'][index]-start
+    lateral = paths[1][-1]-start
     lateral -= axis * (axis @ lateral)
     if np.linalg.norm(lateral) < .1:
         lateral = _basis(axis[None])[0, 0]
@@ -28,11 +37,11 @@ def plot_path_sections(record, index, *, method='tracked', angle=0.):
     lateral = np.cos(theta)*lateral + np.sin(theta)*np.cross(axis, lateral)
     # Both cuts have the same transverse direction. Follow the actual 3D
     # centreline at each arc coordinate, extending slightly past both ends.
-    x = np.arange(-2., max(r['length_um'][index] for r in rows)+2.1, .12)
+    lengths = [np.linalg.norm(np.diff(a, axis=0), axis=1).sum() for a in paths]
+    x = np.arange(-2., max(lengths)+2.1, .12)
     y = np.linspace(-5., 5., 101)
     sections = []
-    for r in rows:
-        path = r['path'][index, :r['steps'][index]+1]
+    for path in paths:
         s = np.r_[0., np.linalg.norm(np.diff(path, axis=0), axis=1).cumsum()]
         center = np.column_stack([np.interp(x, s, a) for a in path.T])
         for offset, segment in [(x.clip(max=0), path[1]-start),
@@ -49,8 +58,7 @@ def plot_path_sections(record, index, *, method='tracked', angle=0.):
         values = np.concatenate([a.ravel() for _, a, _ in sections])
     low, high = np.nanpercentile(values, [3, 99])
     fig, axes = plt.subplots(2, 1, figsize=(9., 6.), sharex=True, layout='constrained')
-    for ax, title, color, (length, raw, tissue) in zip(
-            axes, ['Closest point', method.capitalize()], ['#5de3f7', '#ff9075'], sections):
+    for ax, title, color, (length, raw, tissue) in zip(axes, labels, colors, sections):
         ax.pcolormesh(x, y, raw, shading='nearest', cmap='gray', vmin=low, vmax=high, rasterized=True)
         if tissue.any() and not tissue.all():
             ax.contour(x, y, tissue, levels=[.5], colors='#ffc648', linewidths=.9)
@@ -60,12 +68,11 @@ def plot_path_sections(record, index, *, method='tracked', angle=0.):
         ax.set_title(f'{title}   ·   {length:.1f} µm', loc='left', fontsize=11)
         ax.set_ylabel('Offset (µm)')
     axes[-1].set_xlabel('Distance along each path (µm)')
-    shift = rows[1]['shift_um'][index]
-    fig.suptitle(f"{record['cell_id'][index]}    ·    Endpoint shift {shift:.1f} µm", fontsize=13)
+    fig.suptitle(heading, fontsize=13)
     return fig
 
 
-def path_section_widget(records, controls):
+def path_section_widget(records, controls, *, reference='closest', default='tracked'):
     """Link the raw sections to the active sample and to clicks on nucleus markers."""
     import ipywidgets as w
     import matplotlib.pyplot as plt
@@ -75,12 +82,13 @@ def path_section_widget(records, controls):
         return [s.split('_')[-1] for s in records[name]['cell_id']]
 
     def example(name):
-        r = records[name]['nucleus_paths']['tracked']
+        r = records[name]['nucleus_paths'][default]
         group = r['neck'] if r['neck'].any() else np.ones(len(r['neck']), bool)
         candidates = np.flatnonzero(group & ~r['review'])
         if not len(candidates):
             candidates = np.arange(len(group))
-        shift = r['shift_um'][candidates]
+        ref = records[name]['nucleus_paths'][reference]
+        shift = np.linalg.norm(r['xyz'][candidates]-ref['xyz'][candidates], axis=1)
         return ids(name)[candidates[np.argmin(abs(shift-np.percentile(shift, 90)))]]
 
     sample = controls['name']
@@ -97,8 +105,8 @@ def path_section_widget(records, controls):
         if isolate.value:
             controls['focus'].value = item
         method = controls['projection'].value
-        if method == 'closest':
-            method = 'tracked'
+        if method == reference:
+            method = default
         with out:
             out.clear_output(wait=True)
             keys = ids(sample.value)
@@ -106,7 +114,7 @@ def path_section_widget(records, controls):
                 print('Choose a nucleus in the selected organoid.')
                 return
             i = keys.index(item)
-            fig = plot_path_sections(record, i, method=method, angle=angle.value)
+            fig = plot_path_sections(record, i, method=method, angle=angle.value, reference=reference)
             display(fig)
             plt.close(fig)
 

@@ -290,6 +290,17 @@ def run_one(name,parameters=None,force=False,split_parameters=None):
     net=restore(initial_file,part,data['mesh'])
     joint.validate_geometry(net)
     ev,ev_file=evidence(name,net,part,evidence_parameters)
+    optimize(name,net,ev,obs,folder,p,splits,log)
+    info=dict(name=name,folder=str(folder),model=data['model'],field=data['field'],reference=data['reference'],
+              color_limits=data['color_limits'],evidence=str(ev_file),source_csv=source['source_csv'],
+              source_csv_sha256=source['source_csv_sha256'],initial=str(initial_file),partition=str(part),**key)
+    file.write_text(json.dumps(info,indent=2))
+    return info
+
+
+def optimize(name,net,ev,obs,folder,p,splits,log):
+    """Run stages 14–17 from a nucleus-independent fit and a fresh candidate cloud."""
+    from organograph.segmentation import joint_fit as joint, joint_topology as topology, joint_splits
     with np.load(obs) as z:
         contrast=z['contrast']
     report=[]
@@ -321,11 +332,6 @@ def run_one(name,parameters=None,force=False,split_parameters=None):
     save_network(final,folder/'17_network.npz')
     record(17,final,idx,matched,locked,edits)
     pd.DataFrame(report).to_csv(folder/'summary.csv',index=False)
-    info=dict(name=name,folder=str(folder),model=data['model'],field=data['field'],reference=data['reference'],
-              color_limits=data['color_limits'],evidence=str(ev_file),source_csv=source['source_csv'],
-              source_csv_sha256=source['source_csv_sha256'],initial=str(initial_file),partition=str(part),**key)
-    file.write_text(json.dumps(info,indent=2))
-    return info
 
 
 def run(parameters=None,force=False,split_parameters=None):

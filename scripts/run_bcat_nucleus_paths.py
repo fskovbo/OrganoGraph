@@ -58,6 +58,11 @@ def extend(data,info,volume,deep,nuclei,depth,obs):
     result = dict(xyz=ref[['x','y','z']].to_numpy(),reason=ref.reason.to_numpy(dtype='U50'))
     for k in ('target_um','confidence','initial_um','return_um','sensitivity_um'):
         result[k] = ref[k].to_numpy()
+    return extend_motion(data,info,volume,deep,nuclei,depth,obs,result)
+
+
+def extend_motion(data,info,volume,deep,nuclei,depth,obs,result):
+    original = nuclei['projected_xyz']
     extended = {k:v.copy() for k,v in result.items()}
     with np.load(deep) as file:
         flow = dict(file)
@@ -73,12 +78,16 @@ def extend(data,info,volume,deep,nuclei,depth,obs):
                              affine=True,layered=True)
     for k in extended:
         extended[k][ids] = updated[k]
-    return dict(raw=dict(xyz=original,reason=np.where(ref.valid,'original','no projection')),
+    return dict(raw=dict(xyz=original,reason=np.where(nuclei['projected_vertex_ids']>=0,'original','no projection')),
                 depth_affine=result,extended=extended)
 
 
 def project(data,info,volume,deep,nuclei,depth,obs,p):
     results = extend(data,info,volume,deep,nuclei,depth,obs)
+    return refine_paths(volume,nuclei,depth,obs,p,results)
+
+
+def refine_paths(volume,nuclei,depth,obs,p,results):
     surface = paths.Surface(volume['mesh'],volume['normals'],obs['contrast'],obs['distance'])
     initial = results['extended']
     n = len(depth)

@@ -2362,3 +2362,235 @@ without applying Voronoi fallback during this development phase.
   the linked paths, filters, ID selection and original viewer. No active
   runs. Next inspect the 103 tie-break changes at necks and cases on
   inferred tubes before using apical evidence for basal double occupancy.
+- 2026-12-15 · Notebook 24 experiments in progress. Added the physical
+  tissue direction field, basal and apical transport, return checks and
+  79,970-point Bcat sampling in OrganoGraph. Inputs remain the cached
+  11/12 and 22/23 results. Intermediate field, surface and nucleus arrays
+  are in `exports/bcat_lateral/`. The initial four synthetic cases ran
+  with `scripts/check_bcat_lateral.py`. Comparing the original and stronger
+  tensor weights across the three organoids. Next validate the path
+  selection, inspect filtered and unfiltered signals and execute the viewer.
+- 2026-12-15 · Completed and executed
+  `notebooks/bcat/24_bidirectional_membrane_tracking.ipynb` in 4.76 s
+  from cache. See `exports/bcat_lateral/{default,strong}/manifest.json`,
+  per-organoid field, surface and path arrays and the default comparison
+  tables and previews linked from `notebooks/bcat/README.md`. Scripts are
+  `run_bcat_lateral.py` and `check_bcat_lateral.py`. The default keeps
+  the more conservative tensor weight. At matched depths, basal guidance
+  increased continuity in each sample. Filtering reduced isolated bright
+  fragments but continuity in both neck regions was lower than in 22.
+  Of 2,346 rows, 672 selected a new route and 359 moved at least 1 µm.
+  Among 566 neck nuclei, counts within 1 µm fell from 32 to 26. Bright
+  endpoints fell from 47 to 38 on the new unfiltered map but rose from
+  46 to 61 on the older map. All are proxy metrics. Kept the three
+  fallback rows, original geometry, cell IDs and basal fits intact.
+  Ran 140 tests and 6 subtests, synthetic curves and dim gaps, triangulated
+  endpoint and first-hit checks, linked controls, earlier viewer checks
+  and render previews. No active runs. Next inspect disagreement between
+  maps, neck changes and inferred tubes before using apical evidence in
+  basal assignment.
+- 2026-12-16 · Implemented and ran all eight combinations of adaptive
+  apical band selection, joint through-wall and apical track fitting and
+  image-guided lumen alignment. See
+  `notebooks/bcat/25_adaptive_apical_refinement.ipynb`,
+  `scripts/run_bcat_refinement.py`, `scripts/check_bcat_refinement.py` and
+  `exports/bcat_refinement/default/manifest.json`. Each sample has an
+  adjusted PLY and cached trajectory and projection arrays. Notebook 24
+  remains the control. All 2,346 nucleus markers reuse their triangle
+  coordinates for display only. Earlier assignments and meshes are intact.
+  The mesh check at unused edge midpoints improved mean absolute sheet
+  offset from 0.29–0.37 to 0.17–0.24 µm. Joint tracking improved cross-depth
+  agreement in both necks. Combining all changes reduced apparent ridge
+  continuity in all three specimens. These are image proxies. Verified the
+  arc-length displacement bound after resampling, synthetic bends, a dim
+  gap and a displaced spherical lumen with debris. Ran 150 tests and 6
+  subtests, the notebook, widget checks and rendered previews. No active
+  runs. Next compare joint tracking alone with 24 and the combined result
+  around the necks before changing nucleus projections or assignments.
+- 2026-12-16 · Completed and executed
+  `notebooks/bcat/26_apical_nucleus_routes.ipynb` in 2.78 s from cache.
+  `scripts/run_bcat_apical_routes.py` uses notebook 24 paths and the
+  joint field and paths from 25. One parameter set for all samples.
+  See `exports/bcat_apical_routes/default/{manifest.json,summary.csv,nuclei.csv}`
+  and the per-crypt comparisons linked from the Bcat README. Of 2,346 rows,
+  151 changed, with all three fallback rows retained. In the 10 µm
+  neighborhoods of A06_31 neck markers, 41 projections changed. Nuclei
+  with a neighbor within 1.8 µm fell from 254 to 214. Uncovered candidate
+  interiors fell from 51 to 27 and from 45 to 29 on the deeper check.
+  Coverage and raw wall evidence are proxies for identity. The previous
+  meshes, paths and basal assignments are intact. Verified cell alignment,
+  first hits, unchanged paths, linked controls, previews and synthetic
+  cases in `scripts/check_bcat_apical_routes.py`. Ran 160 tests and
+  6 subtests. No active runs. Next inspect shifts above 4 µm and persistent
+  gaps around both pairs of A06_31 crypts before using these projections
+  in assignment.
+- 2026-12-16 · Completed and executed
+  `notebooks/bcat/27_apical_polygon_fitting.ipynb` in 2.07 s from cache.
+  `scripts/run_bcat_apical_polygons.py` fits Bcat polygons independently
+  of nuclei, then tests notebook 26 endpoints against the fitted curves.
+  See `exports/bcat_apical_polygons/default/{manifest.json,summary.csv,nuclei.csv,patches.csv}`
+  and the per-organoid previews. Across 2,028 usable patches there are
+  437 empty, 1,152 single and 439 multiple. Of 2,346 nuclei, 86 have no
+  hit and two have overlapping hits. The optional preview changes 13
+  labels in isolated double/empty pairs. No shuffling or joint edits.
+  Basal stage 20 and all nucleus endpoints are unchanged. Verified all
+  preview distances, source rows, on-mesh curves, linked widgets and
+  rendered outputs. Ran 165 tests and 6 subtests including synthetic
+  containment, open boundaries and competing destinations. No active runs.
+  Next inspect the 53 basal-unassigned nuclei with supported single
+  apical hits, starting with the 11 without route review or depth flags.
+  Check missing coverage around the necks before using apical evidence
+  to resolve basal conflicts.
+- 2026-12-16 · Completed and executed
+  `notebooks/bcat/28_apical_refinement_and_basal_matching.ipynb` in 2.61 s
+  from cache. Run `scripts/run_bcat_two_surfaces.py` for the derived
+  results in `exports/bcat_two_surfaces/default/`. See the manifest,
+  reviewed_patches.csv, basal_nuclei.csv, apical_pairs.csv and previews.
+  Kept 27 and stage 20 intact. The general apical pass added 231 dividers
+  (86 ridge-supported). Of 27 reviewed originals, 16 now have single
+  occupancy throughout, nine partially split and two remain unchanged.
+  Twelve provisional basal assignments reduce unmatched rows from 245
+  to 233. Seven carry a depth flag. Of 102 provisional layer pairs,
+  13 have stronger raw membrane and partner evidence. No identities
+  were merged or removed. Ran 170 tests and six subtests plus network,
+  containment, source, widget and preview checks. No active runs.
+  Next visually check all 12 recoveries, layer candidates and inferred
+  boundaries before combining basal and apical patches into model cells.
+- 2026-12-16 · Added the final basal pair viewer to the second code cell
+  in notebook 28 and executed the notebook in 3.32 s from cache. Checked
+  all 102 partner links, both roles, assignment filters, zoom and reset
+  across three organoids. Static previews are in
+  `exports/bcat_two_surfaces/default/day4p5_A06_31/basal_pair*.png`.
+  No fit or assignment changes. No active runs. Next review the proposed
+  pairs and raw sections before using them to combine cell identities.
+- 2026-12-16 · Reran notebook 28 after allowing a sole unpaired basal
+  occupant to claim its polygon without apical corroboration. The 14
+  additions (2, 5, 7) keep their depth flags and positions. Unmatched
+  nuclei fell from 233 to 219. A06_61 patches 237 and 616 remain vacant
+  with a paired projection. All 102 partner links and prior assignments
+  are unchanged. The final basal widget independently outlines the 165
+  multi-occupied and 99 vacant patches. See `Basal sole occupant` in
+  `exports/bcat_two_surfaces/default/basal_nuclei.csv` and the refreshed
+  previews beside that table and in its organoid subdirectories.
+  Notebook execution took 3.43 s from cache. Verified the saved geometry,
+  before/after assignments, filters and every displayed edge across all
+  three organoids. 172 tests and six subtests passed. No active runs.
+  Next inspect these provisional assignments and the two paired exceptions.
+- 2026-12-16 · Notebook 29 work resumed after a VS Code interruption.
+  The original state remains under `exports/bcat_two_surfaces/default`.
+  Verified original vertex IDs on all 2,346 rows and completed all three
+  translated basal runs through stage 20 sequentially. Registration is
+  opt-in and adds (−2.18, −2.18, 0) µm to raw nucleus XYZ only in the
+  trial. No DAPI detections. See `exports/bcat_registration/trial/registration`
+  and the per-organoid `stage20.json` files under `exports/bcat_registration`.
+  The scan favored negative XY in all 24 spatial blocks. Raw near-edge counts
+  were 455 original, 161 translated and 585 reversed. Apical reruns active.
+  Next compare the deep and volume switches and verify notebook 29.
+- 2026-12-16 · Completed and executed
+  `notebooks/bcat/29_nucleus_registration_and_3d_conflicts.ipynb`. All 24
+  combinations of organoid and switches ran. With all switches off the
+  2,346 rows match notebook 28 across all 24 original columns. No DAPI
+  detections or changes to source tables. The API and CLI default to off.
+  Notebook 29 explicitly opens the (−2.18, −2.18, 0) µm trial. Its cause
+  is unconfirmed. Switching it off or excluding it entirely both work.
+  See `exports/bcat_registration/comparison_30d491ce81cfca/` for the
+  registration map, basal previews, per-run totals, cutoff and assignment
+  changes, and `runs.json`. All options on correspond to
+  `exports/bcat_registration/run_3b135c5366c8fe/`. Unassigned fell from
+  219 to 201 (57 gained and 39 lost), vacant from 99 to 89 and near-edge
+  projections from 145 to 80. Tracking brought back all 13 deferred nuclei
+  for review, including 11 new candidate partners. None claimed a patch.
+  With deep and 3D review on in both frames, multi-occupied patches fell
+  from 194 to 184 overall but rose from 72 to 74 in A06_61. The shifted
+  3D review split A06_61 patch 425, accepted no transfers and flagged
+  five conflicting pairs. No layer flags imply deletion.
+  Verified all widget combinations, unshifted-only execution, raw section
+  plots and Plotly rendering. Cached notebook execution took 9.77 s.
+  211 tests and six subtests passed. No active runs. Next inspect the 39
+  lost assignments and five conflicts and check the crop origin against
+  imaging metadata before generalizing the offset.
+- 2026-12-16 · Notebook 30 investigation in progress. The user wants
+  automatic per-organoid registration with off and manual modes, local
+  polygon refits, vacancy investigation and synthetic checks before any
+  creation or exclusion of nuclei. No shared automatic offset. The initial
+  120 perturbations of the notebook 29 trial retained 30/30 hidden cells,
+  reversed 25/30 extra dividers and 25/30 incorrect projections, and
+  recovered 26/30 missing dividers within 1.5 µm. Development logs are in
+  `/tmp/og37/synth.log`. Independent fits under `exports/bcat_registration/`
+  are running sequentially, with A06_25 through the 3D review. Next run
+  local review and fresh perturbations on these fits, then check notebook 30.
+- 2026-12-16 · Completed and executed
+  `notebooks/bcat/30_local_reconstruction_and_validation.ipynb` in
+  SphericalHarmonics. See `exports/bcat_local_review/comparison_175b2668a69df5/`
+  for summary, identities, fixed-edge checks, per-patch figures and study
+  paths. The independent automatic fit is `study_9c01c75c8786cf/` beside it.
+  The automatic spatial checks accepted XYZ shifts in µm of (−2.4, −2.4, 0)
+  for A06_25 and (−2, −2, 0) for A06_31 and A06_61. Registration defaults
+  to off in the API and CLI. Notebook 30 explicitly compares automatic
+  and manual frames with off. No DAPI, synthetic owners or deletions.
+  The automatic fit after 3D review had 196 unassigned, 177 multi-occupied
+  and 90 vacant. Local refits split A06_31 patches 104, 182 and 759 and
+  A06_61 patch 802. No vacancy edits passed. Final counts were 192, 173
+  and 90 respectively. Manual control ended at 195, 178 and 89. On
+  fixed stage 14 boundaries the original, automatic and manual frames
+  had 455, 175 and 161 near-edge projections. Fewer conflicts do not
+  establish more accurate identity assignments.
+  The 225 synthetic checks used separate copies of the automatic fit.
+  Preserved 45/45 hidden nuclei's patches and 44/45 small hidden patches,
+  restored 30/45 extra dividers to the correct parent, 40/45 missing
+  dividers within 1.5 µm and 41/45 wrong-side projections. One incorrect
+  absorption of a small cell and one merge into the wrong neighbor merit
+  caution. See `validation.csv` in the automatic study. All 27 widget
+  combinations, saved mesh connectivity, coordinate transforms, occupancy,
+  2,346 IDs and off-only notebook execution checked. 218 tests and six
+  subtests passed. No active runs. Next inspect the four proposed splits
+  and the unresolved vacancies before deciding on final identity policies.
+- 2026-12-16 · Revised notebook 30 after review of A06_31 patch 104 and
+  A06_61 patch 802. Local reconstruction now checks sustained contrast
+  against both flanks of a candidate basal divider before and after fitting.
+  Protect compact, well-supported polygons and consider longer cuts through
+  elongated patches when supported by a ridge and independent evidence.
+  No patch IDs enter the fitting rules. The automatic fit leaves 104
+  crowded and splits 802 along the faint oblique ridge (16/19 samples).
+  Splits 182 and 759 remain. The widget flags 759 for weak basal evidence
+  (0/19). Automatic totals are 193 unassigned, 174 multi-occupied and
+  90 vacant. All 2,346 measured IDs are retained.
+  Reran `notebooks/bcat/30_local_reconstruction_and_validation.ipynb`.
+  See `exports/bcat_local_review/comparison_598353d3ac06fe/` for the
+  four previous/revised figures and `exports/bcat_local_review/study_1d7573cd3add4a/`
+  for automatic results. All 27 widget combinations checked, 220 tests and
+  six subtests passed. Recovery counts on 225 synthetic cases were unchanged.
+  No active runs. Next review the weak divider in 759 and the remaining
+  vacancies before deciding on final identity policies.
+- 2026-12-16 · Notebook 31 investigation in progress. Added bidirectional
+  candidate membrane traces, disjoint global pair selection, geometry-aware
+  scale estimates and bounded joint polygon proposals after notebook 30.
+  Physical traces and sensitivity samples are under
+  `exports/bcat_tissue_review/day4p5_A06_*/`. Initial tests recovered
+  12/12 deliberately hidden edges on copies of well-supported cells, with
+  the correct owner and mean symmetric edge distances below 1.5 µm.
+  Replaying the previous fits retained 104 and the corrected split in 802
+  across all seven settings. Next save the complete study, compare flags
+  and vacancy hypotheses, and execute the notebook and regression checks.
+- 2026-12-16 · Completed and executed
+  `notebooks/bcat/31_tissue_wall_tracking_and_joint_review.ipynb` in
+  SphericalHarmonics. Study `exports/bcat_tissue_review/study_3465b9f40cb69e/`
+  contains the trace evidence, global matching, fit and replay logs, all 2,346
+  measured IDs, vacancy review, diagnostics and individual cross sections.
+  Notebook uses notebook 30's independently calibrated translations. The API
+  and CLI default to off. Experimental results are separate from notebook 30.
+  No new basal ownership passed the joint checks across 303 alternatives in
+  23 neighborhoods and seven settings. Totals remain 193 unassigned, 174
+  crowded and 90 vacant. The global matching selected 137 possible or likely
+  pairs. Eight meet the stricter likely rule and four provisional links have
+  conflicting orientation evidence. Geometry reduced median area error from
+  20.50% to 19.21% for 303 negative-curvature reference patches, with no
+  overall improvement over the previous local estimate.
+  The endpoint search selected the shared side for 114/120 controls, 82
+  meeting the stricter support and alignment tests. Recovered all 12 masked
+  edges with median error 0.37 µm. All 49 notebook 30 replays agreed.
+  The two viewers, measured IDs, mesh geometry and occupancy checked on all
+  samples. 231 tests and six subtests passed. No active runs. Next inspect
+  the seven consistent boundary/fragment cases in `vacancy_examples.png`,
+  the four conflicting links in `pairs.csv` and A06_31 patch 759 before any
+  owner insertion, removal or layer collapse.

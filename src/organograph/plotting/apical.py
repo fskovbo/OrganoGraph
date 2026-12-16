@@ -31,7 +31,7 @@ def _markers(record, use, xyz, faces):
 
 def plot_apical(record, *, field='equalized', band=None, nuclei='near', limit=30.,
                 size=4., paths=False, native=False, fixed_limits=False,
-                projection=None, compare=False, use=None):
+                projection=None, compare=False, use=None, reference='closest'):
     """Use notebook 07's continuous intensity renderer and independent point colors."""
     import plotly.graph_objects as go
 
@@ -101,13 +101,15 @@ def plot_apical(record, *, field='equalized', band=None, nuclei='near', limit=30
         marker=dict(color='#b82048', size=sizes), text=names,
         hovertemplate='%{text}<extra></extra>', name='Projection paths'))
     if route:
-        raw = _markers(record, use, record['projected_xyz'], record['face'])
+        original = record['nucleus_paths'][reference]
+        raw = _markers(record, use, original['xyz'], original['face'])
+        label = 'Closest' if reference == 'closest' else 'Notebook 23'
         links = np.stack((raw, dots, np.full_like(dots, np.nan)), axis=1).reshape(-1, 3)
         fig.add_trace(go.Scatter3d(x=links[:, 0], y=links[:, 1], z=links[:, 2], mode='lines+markers',
-            visible=bool(compare and projection != 'closest' and len(xyz)), showlegend=False,
-            line=dict(color='#48d4ef', width=2), name='Closest endpoints',
+            visible=bool(compare and projection != reference and len(xyz)), showlegend=False,
+            line=dict(color='#48d4ef', width=2), name=label+' endpoints',
             marker=dict(color='#48d4ef', size=np.tile([3., 0., 0.], len(xyz))),
-            text=np.repeat(ids, 3), hovertemplate='%{text} · closest<extra></extra>'))
+            text=np.repeat(ids, 3), hovertemplate='%{text} · '+label+'<extra></extra>'))
     fig.update_layout(height=720, width=None, autosize=True, title=None, showlegend=False,
                       margin=dict(l=0, r=155, t=10, b=5), uirevision='apical',
                       scene=dict(aspectmode='data', uirevision='apical',

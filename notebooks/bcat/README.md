@@ -38,6 +38,8 @@ including when launched from this subfolder.
 | [36 · Bcat detail on basal and apical surfaces](36_bcat_signal_both_surfaces.ipynb) | Compare direct TIFF resampling, direction and depth diagnostics, regularized sharpening and short gap repair in a rotatable mesh and paired local views. |
 | [37 · Smoother apical surfaces and patch area](37_smooth_apical_surface_and_area.ipynb) | Rotate the original lumen and three smoother geometries, compare actual cross-sections, and inspect Bcat and the sensitivity of individual patch areas. |
 | [38 · Dense Bcat refit and assignment](38_dense_bcat_refit_and_assignment.ipynb) | Compare shared polygon boundaries, depth-colored nuclei and stage-specific conflicts on the basal and smoothed apical surfaces. |
+| [39 · Fitting basal polygons to membrane ridges](39_basal_membrane_contours.ipynb) | Compare local gain, shared junctions, curved sides and replacement dividers before assignment. Includes all listed notebook 38 locations, first-pass matching and [study notes](CONTOUR_STUDY.md). |
+| [40 · Repairing basal edges](40_basal_edge_repairs.ipynb) | Inspect the 90 reported sites from notebook 39. Compare curved splits, removal of weak dividers, joint alignment and a second review of dim membranes. [Case table](../../exports/bcat_contours/repairs.csv) and [study notes](EDGE_REPAIR_STUDY.md). |
 
 For the [new fitting study](REFIT_STUDY.md), run the first two code cells in
 notebook 38. Switch **Fit** at a fixed location or choose **Whole surface**.

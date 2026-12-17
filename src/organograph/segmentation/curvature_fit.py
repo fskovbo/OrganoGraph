@@ -211,10 +211,10 @@ def _merge_evidence(surface, labels, evidence, field, ratio, weight):
     return np.minimum(evidence+bonus, 1.)
 
 
-def initialize(surface, z, field, ratio, settings):
+def initialize(surface, z, field, ratio, settings, *, fit_parameters=None):
     """Anisotropic seed suppression, minimax flood, union review and shape prior."""
     mesh = metric_mesh(surface, field, ratio, settings)
-    p = bcat.FitParameters(shape_index_penalty=.09, seed_prominence=settings.prominence)
+    p = fit_parameters or bcat.FitParameters(shape_index_penalty=.09, seed_prominence=settings.prominence)
     flood = mesh.smooth(z['normalized_excess'], p.smoothing_um)
     evidence = np.clip(flood, 0., 1.)
     seeds, persistence = bcat.persistent_minima(mesh, flood, prominence=p.seed_prominence,

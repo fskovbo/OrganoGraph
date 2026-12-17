@@ -9,6 +9,7 @@ from ..projection.directional_bcat import lift
 
 
 LABELS = {
+    'boosted':'Local gain',
     'original':'Original sampling', 'level1':'One subdivision', 'dense':'Two subdivisions',
     'early':'First half', 'late':'Second half', 'round':'Isotropic control',
     'soft':'Mild sharpening', 'sharp':'Directional sharpening', 'strong':'Strong sharpening',

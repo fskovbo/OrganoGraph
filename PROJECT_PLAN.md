@@ -2768,3 +2768,47 @@ without applying Voronoi fallback during this development phase.
   viewer stages on all six surfaces. No active runs. Next inspect the lost
   assignments and compare alternative local connectivity on saddles before
   attempting paired cell area measurements.
+
+- 2026-12-17 · Completed the separate basal Bcat contour study in
+  `notebooks/bcat/39_basal_membrane_contours.ipynb` and `CONTOUR_STUDY.md`.
+  Initial membrane alignment takes priority over matching. Local gain and
+  seed eligibility from both depth halves restore dim basins near A06_31
+  location 398. The same shared junctions, divider search and bounded cubic
+  sides improved ridge agreement in 75 of 77 scored views and on all three
+  whole specimens. Review A06_31 805/19 and 794/939 for regressions.
+  `scripts/run_bcat_contours.py` and `scripts/inspect_bcat_contours.py` write
+  `exports/bcat_contours/day4p5_A06_*/`. Use `fine/ends_arc/model.npz` with
+  `curves.npz`. The two requested specimens have `views.pdf` comparisons.
+  Tests passed (192, two skipped), all 138 geometry records checked, notebook
+  executed and 19 viewer stages checked on each specimen. No active runs.
+  Next evaluate the later assignment stages with these shared curves held
+  fixed and review the extra first-pass vacancies. Keep notebook 38 for
+  downstream work until then.
+
+- 2026-12-17 · Investigating notebook 39 basal fits contested at 38 interiors,
+  22 possible extra sides, 29 placements and A06_31 region 924. The supplied
+  pair 575/211 has only 211 in the reference. A first pass in
+  `src/organograph/segmentation/membrane_repair.py` retains curved perimeters
+  during edits. Stage comparisons with and without projection evidence are
+  under `exports/bcat_contours/day4p5_A06_*/40/`. Testing edit order, then
+  joint smoothing to remove sharp turns left at deleted junctions. Rerun
+  the A06_25 signal-only control before compiling the final results.
+
+- 2026-12-17 · Completed the basal edge study after resuming from the saved
+  fits. Notebook `notebooks/bcat/40_basal_edge_repairs.ipynb` and
+  `EDGE_REPAIR_STUDY.md` cover all 90 reported sites. Replaying the two
+  notebook 39 topology passes reproduced the exact cycles and junctions
+  within 1e-7 µm. `scripts/run_bcat_repairs.py` and
+  `scripts/inspect_bcat_repairs.py` produce `exports/bcat_contours/repairs.csv`
+  and `exports/bcat_contours/day4p5_A06_*/40/`. Restore `checked/model.npz`
+  with `checked/curves.npz`. The two requested organoids have `40/views.pdf`.
+  Registered reference projections inform topology, with Bcat-only controls.
+  Recovered separation at 36/38 missing-wall sites, under 25% of the original
+  length retained at all 22 extra sides and better local ridge agreement at
+  24/28 identifiable placements. First-pass assignments rose from 2,018 to
+  2,104. The A06_25 control, all 60 geometry checks, longer convergence runs,
+  executed notebook and 15 viewer choices on all three organoids are complete.
+  Regression suite passed 200 tests with two skips. No active runs.
+  Next inspect A06_31 947, 692, 649/621 and 924 and compare the sensitive
+  second review to `regular` before advancing downstream assignment.
+  Notebook 38 retains the previous full assignment workflow.

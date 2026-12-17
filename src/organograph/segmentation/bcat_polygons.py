@@ -435,7 +435,7 @@ def network_from_partition(initializer,parameters=None):
     return network,labels
 
 
-def split_proposal(network,cell,i,j,points=None):
+def split_proposal(network,cell,i,j,points=None,*,allow_triangle=False):
     """Insert shared junctions and a divider; optionally use explicit surface sites.
 
     Sites correspond to edges i and j and may move off the old straight edges:
@@ -445,7 +445,8 @@ def split_proposal(network,cell,i,j,points=None):
     if i>j:
         i,j=j,i
         if points is not None:points=points[::-1]
-    if i==j or j-i<2 or n-(j-i)<2: raise ValueError('Split endpoints must be on separated edges')
+    if i==j or (not allow_triangle and min(j-i,n-(j-i))<2):
+        raise ValueError('Split endpoints must be on separated edges')
     old_edges=[tuple(sorted((cycle[k],cycle[(k+1)%n]))) for k in (i,j)]
     if any(len(network.edges().get(e,[]))!=2 for e in old_edges): raise ValueError('Cannot split at unresolved boundary')
     new=[]

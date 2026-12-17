@@ -95,9 +95,11 @@ def _metrics(rec, s, outputs, bank, relative, other):
     return rows, seeds, zone
 
 
-def _compute(rec, vol, files, prior, grid, p, folder):
-    s = surf.subdivide(dict(sample_xyz=rec['original_xyz'],sample_faces=rec['original_faces'],
-                            normals_xyz=rec['normals_xyz']))
+def _compute(rec, vol, files, prior, grid, p, folder, *, surface=None):
+    s = surface
+    if s is None:
+        s = surf.subdivide(dict(sample_xyz=rec['original_xyz'],sample_faces=rec['original_faces'],
+                                normals_xyz=rec['normals_xyz']))
     np.testing.assert_array_equal(rec['sample_faces'],s.f)
     np.testing.assert_allclose(rec['sample_xyz'],s.v)
     with np.load(files['projection']) as z, np.load(files['tracks']) as t:

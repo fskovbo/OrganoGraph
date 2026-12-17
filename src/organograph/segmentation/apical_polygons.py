@@ -61,6 +61,13 @@ def fit(mesh, mean, *, initial=INITIAL, polygons=POLYGONS):
     net.set_area_targets()
     net.optimize()
     net, proposals = poly.improve_topology(net)
+    return describe(net, init, proposals, initial)
+
+
+def describe(net, init, proposals, initial=INITIAL):
+    """Measure an existing half-micron network on its original physical surface."""
+    s = init['surface']
+    scaled = net.geometry.surface
     data = poly.describe_network(net)
     index = PatchIndex(net, data)
     edges = data['edges']

@@ -99,21 +99,32 @@ def _direct(name, registration, info, folder):
     return rec, path
 
 
-def primary(name, registration=OFF):
+def primary(name, registration=OFF, *, basal_info=None, apical_source=None):
     """Select the frozen notebook 28 reference or a separate complete registered fit."""
-    if registration.enabled:
+    if apical_source is not None:
+        if basal_info is None:
+            raise ValueError('A custom apical fit needs a corresponding basal fit')
+        info = basal_info
+    elif registration.enabled:
         info = basal.run(name, registration)
     else:
         info = basal.reference(name)
         print(name, registration.label, '· notebook 28 reference')
+    routes_folder = Path(info['folder'])
+    if basal_info is not None:
+        info = basal_info
     folder = Path(info['folder'])
-    src, route_file = _direct(name, registration, info, folder)
+    if apical_source is None:
+        src, route_file = _direct(name, registration, info, routes_folder)
+    else:
+        src, route_file = apical_source
+        two.previous.annotate(name, src, basal_source=info)
     b = pd.read_csv(src['basal_source'])
     for k in ('cell_id','source_row'):
         np.testing.assert_array_equal(src[k], b[k])
     np.testing.assert_allclose(src['nuclei_xyz'], b[['nucleus_x','nucleus_y','nucleus_z']], atol=1e-6)
-    if registration.enabled:
-        tag = lat.key([str(route_file), src['basal_source'], str(src['folder']),
+    if registration.enabled or basal_info is not None:
+        tag = lat.key([str(route_file), src['basal_source'], str(src['folder']), 'split_bands' in src,
                        lat.repaired._digest(src['direct'].to_csv(index=False))], splits, layers, splits.cr)
         dest = folder/('apical_'+tag)
         if not (dest/'network.npz').exists():
@@ -131,7 +142,7 @@ def primary(name, registration=OFF):
     two.previous.annotate(name, a, width_um=0., basal_source=info)
     a['nuclei']['supported_single'] &= a['nuclei'].margin_um > .45
     _, old = two.basal_input(name, src, b, info)
-    if registration.enabled:
+    if registration.enabled or basal_info is not None:
         new = two.update_basal(info, old, src, a, b)
     else:
         new = dict(old, **two.load(Path(saved['basal'])), folder=Path(saved['basal']))

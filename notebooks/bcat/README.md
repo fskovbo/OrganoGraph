@@ -1,6 +1,6 @@
 # Bcat surface analysis
 
-Twenty-four notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
+These notebooks collect the Bcat work for A06_25, A06_31 and A06_61. Use the
 **SphericalHarmonics** kernel. Each notebook finds the project root automatically,
 including when launched from this subfolder.
 
@@ -31,6 +31,53 @@ including when launched from this subfolder.
 | [29 · Nucleus registration, deep projections and 3D Bcat conflicts](29_nucleus_registration_and_3d_conflicts.ipynb) | Compare coordinate frames, track nuclei past the primary cutoff, inspect 3D membrane evidence and review gained and lost assignments by cell ID. |
 | [30 · Per-organoid registration and local polygon reconstruction](30_local_reconstruction_and_validation.ipynb) | Check independent XYZ translations, compare local fits against basal Bcat, inspect weak dividers and vacancies, and test recovery of synthetic errors. |
 | [31 · Following membranes through the tissue](31_tissue_wall_tracking_and_joint_review.ipynb) | Rotate the two surfaces around a candidate wall, inspect raw cross sections and compare global layer pairs, joint polygon fits and vacancy diagnoses. |
+| [32 · Refitting basal polygons in saddle regions](32_saddle_patch_refinement.ipynb) | Compare the 14 requested A06_31 patches, shared junction refits, provisional splits, four Bcat depth bands and 3D wall traces. |
+| [33 · Curvature and the first basal polygons](33_curvature_aware_polygon_fitting.ipynb) | Compare compression models, watershed stages and straight shared sides. Inspect hidden, attenuated and displaced edges. |
+| [34 · Following a lateral membrane through the tissue](34_lateral_membrane_tracking.ipynb) | Rotate the two endpoints, see the raw Bcat section and compare trajectories in both directions. Includes reserved pairs and omitted depth planes. |
+| [35 · Basal boundaries and nucleus assignments](35_curvature_assignment_review.ipynb) | Inspect all three organoids in Plotly, compare fits at the same location and check assignments, alternative dividers, vacant patches and layer flags. |
+| [36 · Bcat detail on basal and apical surfaces](36_bcat_signal_both_surfaces.ipynb) | Compare direct TIFF resampling, direction and depth diagnostics, regularized sharpening and short gap repair in a rotatable mesh and paired local views. |
+| [37 · Smoother apical surfaces and patch area](37_smooth_apical_surface_and_area.ipynb) | Rotate the original lumen and three smoother geometries, compare actual cross-sections, and inspect Bcat and the sensitivity of individual patch areas. |
+| [38 · Dense Bcat refit and assignment](38_dense_bcat_refit_and_assignment.ipynb) | Compare shared polygon boundaries, depth-colored nuclei and stage-specific conflicts on the basal and smoothed apical surfaces. |
+
+For the [new fitting study](REFIT_STUDY.md), run the first two code cells in
+notebook 38. Switch **Fit** at a fixed location or choose **Whole surface**.
+The registration table shows the translation used for each organoid. The
+assignment change table links every gained and lost basal match to a viewing
+location. The archived notebook 35 fits remain available for comparison.
+
+For the **apical geometry comparison**, start at patch 803 in A06_31, then
+look at 518. **Smooth** uses a 1.3 µm biharmonic filter with local normal
+offset compensation. **Light** is a useful check on sensitive patches.
+The exported meshes and tables are under `exports/bcat_area/day4p5_A06_*/`.
+The Bcat view carries the previously measured field by vertex ID. It leaves
+the original tracks, polygons and assignments in place. Regenerate with
+`PYTHONPATH=src:scripts OPENBLAS_NUM_THREADS=1 python scripts/run_bcat_area.py`
+from the project root using the existing notebook 36 data and apical fits.
+
+For the [signal study](SIGNAL_STUDY.md), start with **Original sampling** and
+**Two subdivisions**. Then compare **Two subdivisions** with **Guarded + continuity**.
+Use **Signed change** to see where the extra filter acted. The patch controls
+select existing locations. This experiment leaves all fitted polygons unchanged.
+
+For the [curvature study](CURVATURE_STUDY.md), start with **Preserved assignments**
+in notebook 35. Switch to **Checked + aligned** for the experimental reconstruction.
+Use **Review** in section 2 to inspect both gains and counterexamples. A **31 patch**
+is a reference location. Numbers can change when a network is rebuilt.
+The saved nucleus comparisons use **registration ON**. Add (−2.4, −2.4, 0) µm
+to measured XYZ in A06_25 and (−2, −2, 0) µm in A06_31 and A06_61.
+These are separate estimates. For unshifted assignment runs use `--mode off`.
+The original notebook 31 networks remain intact.
+
+Notebook 32 uses notebook 31's A06_31 registration **(−2, −2, 0) µm**.
+Set `MODE = 'off'` to disable the translation and check the patch IDs in
+that coordinate frame. The API and command line default to off. This local
+experiment leaves notebook 31 intact. Start with the
+[two provisional splits](../../exports/bcat_saddle_review/day4p5_A06_31/01dc0095d42de7/supported.png)
+and the [four geometry previews](../../exports/bcat_saddle_review/day4p5_A06_31/01dc0095d42de7/preview.png).
+The preview stage leaves ownership unchanged relative to the supported splits.
+For the other eight patches compare the [first](../../exports/bcat_saddle_review/day4p5_A06_31/01dc0095d42de7/perimeters_1.png)
+and [second](../../exports/bcat_saddle_review/day4p5_A06_31/01dc0095d42de7/perimeters_2.png)
+groups of junction refits. Run all cells for the live mesh and volume viewers.
 
 Notebook 31 opens with **per-organoid coordinate correction enabled**. Set
 `MODE = 'off'` before the first cell to use unshifted measurements. The two

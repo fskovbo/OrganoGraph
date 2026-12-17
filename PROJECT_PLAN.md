@@ -2594,3 +2594,177 @@ without applying Voronoi fallback during this development phase.
   the seven consistent boundary/fragment cases in `vacancy_examples.png`,
   the four conflicting links in `pairs.csv` and A06_31 patch 759 before any
   owner insertion, removal or layer collapse.
+- 2026-12-16 · Executed the separate A06_31 saddle-region review in
+  `notebooks/bcat/32_saddle_patch_refinement.ipynb` using SphericalHarmonics.
+  The registered notebook 31 frame adds (−2, −2, 0) µm to measured nuclei
+  for this sample. The API and CLI default to off. Cached stages, controls,
+  decisions, margins and galleries are under
+  `exports/bcat_saddle_review/day4p5_A06_31/01dc0095d42de7/`.
+  All 14 distinct requested patches had negative fitted Gaussian curvature.
+  The local fit allows compression in the negative principal direction.
+  Junction refits improved perimeter support on 11/14 optimized fields
+  and 12/14 deeper bands held out from junction movement. The two
+  provisional splits separate 6523 into 996 from 659 and 6351 into 997
+  from 859. The latter remains crowded. Assignments rose from 933 to 935,
+  multi-occupied patches fell from 98 to 97 and 39 vacancies remained.
+  Four further divisions are geometry previews only. No change to notebook
+  31, the 1,042 measured IDs, projections, previous owners or layer partners.
+  The directional search recovered 30/40 hidden sides versus 32/40 with
+  the ordinary shape prior. Keep the experiment local. Verified all 56
+  patch/stage views, 18 paired volume traces, mesh and containment at
+  all stages. 238 tests and six subtests passed. No active runs. Next
+  inspect the original and new dividers in 659 and 859 and the geometry
+  proposals in 485, 679, 159 and 687 before adopting any changes.
+- 2026-12-16 · New persistent Bcat investigation started at 16:33 UTC.
+  The user requested all curvature-aware fitting stages, lateral tracking,
+  three or more evidence-driven refinement rounds, transfer checks and
+  notebooks. Keep prior fits untouched. Research log and next steps in
+  `notebooks/bcat/CURVATURE_STUDY.md`. Preparing the three membrane-only baselines
+  via `scripts/run_bcat_curvature.py prepare` under `exports/bcat_curvature/`.
+  Next compare compression models before changing initialization.
+- 2026-12-16 · 16:52 UTC. Saved calibration, eight watershed settings,
+  three initial fits, seven alignment variants, displacement controls and
+  bidirectional wall checks in `exports/bcat_curvature/day4p5_A06_*/`.
+  See `notebooks/bcat/CURVATURE_STUDY.md` for the first three rounds and limitations.
+  Corrected motion backtracking and bounded mask entry. Comparing the
+  18,423 volume guides with peak-only motion and optional smooth bows.
+  Next test masked sides and topology, run assignment, inspect and save
+  notebooks. Use at most two heavy geometry runs together on this machine.
+- 2026-12-16 · 17:06 UTC. Curvature experiment through round 4.
+  See `notebooks/bcat/CURVATURE_STUDY.md` and `exports/bcat_curvature/`.
+  Completed light-guidance replay through stage 31, 180 hidden dividers,
+  1,783 reserved lateral pairs and posterior trajectories on guarded and
+  reference graphs. Running separate repaired assignment branches. Next
+  compare membership-preserving junction motion, inspect counterexamples
+  and package measured stages with tests and executed notebooks.
+- 2026-12-16 · 17:35 UTC. All four assignment sequences audited across
+  A06_25, A06_31 and A06_61. Results and continuous shared curves are
+  under `exports/bcat_curvature/day4p5_A06_*/{reference,light,repaired,supported}/`.
+  Inspect notebooks 33–35. All stages and selectors exercised. Measured
+  identities preserved. A four-step refinement won the parameter sensitivity
+  comparison. Testing how far gains continue through eight updates via
+  `polish(name,choices=['long'])` and then `export`. Next rerun summary
+  checks, update notebook 35 and document regressions. Full suite has a
+  pre-existing mismatch between 4% in run_crypt_segmentation.py and
+  2% in test_crypt_segmentation_settings.py. Leave that setting alone.
+- 2026-12-16 · 17:42 UTC. Curvature study completed through eight measured
+  rounds. No active runs. Executed notebooks 33, 34 and 35 and reviewed
+  matching successes and failures. Read `notebooks/bcat/CURVATURE_STUDY.md`
+  for reproduction, limitations and the stopping decision. Use
+  `exports/bcat_curvature/results.csv` for the 30 materialized fits.
+  Suggested geometry is `day4p5_A06_*/reference/balanced/review/` below
+  that root. It preserves all projections, owners and flags from notebook 31.
+  The experimental reconstruction is `supported/balanced/review/`.
+  It improved saddle alignment on A06_31 and A06_61 but gained 18 and
+  lost 18 assignments. For A06_25, deeper saddle agreement declined.
+  Fixed topology at four and eight updates gave smaller marginal returns
+  and more local regressions than two. Keep all alternatives separate.
+  Checked all 81 menu entries per sample and 11 Plotly fits. Targeted
+  tests passed (252 plus six subtests). Full suite 612 passed, two skipped
+  and the unrelated HKS settings failure recorded above. Next review both
+  ends of notebook 35's ranking and collect independent outlines before
+  adopting topology changes. No change to modelling inputs or publication
+  status.
+- 2026-12-17 · Investigated directional Bcat fringes in six notebook 35
+  locations. See the latest section of `notebooks/bcat/CURVATURE_STUDY.md`
+  and `exports/bcat_curvature/directional_checks/`. Resampling the TIFF
+  on interpolated trajectories at mesh edge midpoints cut mean intensity
+  interpolation error by 55–59% on a quarter-point check. Replayed all
+  three organoids and checked vertex agreement. No change to fitting,
+  assignments or original projections. No active runs. Next test dense
+  evidence during initialization and junction motion, before considering
+  directional filtering on the residual blur.
+
+- 2026-12-17 · Bcat signal study, stages 1–2. Replayed both optimized
+  projections on all three organoids. Sampled one and two subdivisions
+  from the TIFF on fixed interpolated tracks. Measured line width, depth
+  persistence and directional support, including spatial holdouts across
+  three neighborhood sizes. See `scripts/run_bcat_signal.py` and
+  `exports/bcat_signal/day4p5_A06_*/{basal,apical}/`. Both sides benefit
+  from direction in the held-out width check. Projection, profile and
+  estimation runs completed. Next test bounded deconvolution and short
+  gap correction in isolation and together. Fitting is deferred.
+
+- 2026-12-17 · Bcat signal study, stage 3. Compared ridge-center inverse
+  filtering, direction-independent control, full-axis correction, short
+  interruption repair and fine smoothing. Repeated direction estimation on
+  deliberately blurred copies and attenuated real ridges. All runs complete
+  under `exports/bcat_signal/`. The fine smoother lowered the local ripple
+  score but worsened blur recovery across all surfaces. Kept it separate.
+  The selected field in `corrected.npz` uses guarded broad-axis correction
+  and depth-supported continuity. Widget checks active. Next finish
+  notebook 36, targeted tests and the study log. No polygon changes.
+
+- 2026-12-17 · Bcat signal study complete on both surfaces of A06_25,
+  A06_31 and A06_61. See `notebooks/bcat/SIGNAL_STUDY.md` and executed
+  `notebooks/bcat/36_bcat_signal_both_surfaces.ipynb`. The chosen branch
+  damps only the sharpening update and retains large relative dips in the
+  continuity test. Dense sampling reduced interpolation error by 89–92%.
+  Added-blur recovery was 1.15–5.91% across surfaces. Native along-line
+  fluctuations still rose by 4–8%. Keep both `level2.npz` and
+  `corrected.npz` in the local `exports/bcat_signal/` study. Verified
+  all restored fields against the exports, original vertex positions,
+  depth means and missing masks. Tested the controls on all six sides
+  including preview and full mesh, and validated the executed notebook.
+  Ten synthetic signal tests passed in SphericalHarmonics. Targeted
+  organoid-gnn regression run passed 92 tests and three subtests, with
+  two Numba-specific skips covered in SphericalHarmonics. No active runs.
+  Next compare unfiltered and corrected dense evidence during fitting
+  when requested. Existing polygon and assignment results remain intact.
+
+- 2026-12-17 · Apical area sensitivity, initial study. The user prefers a
+  smoother lumen for eventual cell-area comparisons. Verified that the
+  79,970 apical samples in notebook 36 are linear subdivisions of the
+  5,000-vertex repaired contour. Compared coordinate smoothing, curvature
+  variation and compensation for local normal offset. Direct smoothing
+  contracted narrow passages. `scripts/run_bcat_area.py` is evaluating
+  three compensated scales under `exports/bcat_area/` with fixed face IDs,
+  mask and path checks, and a matched basal control. Next verify exports
+  and inspect surface geometry and local patch areas. No new fits.
+
+- 2026-12-17 · Smoother apical surface comparison complete. Selected the
+  1.3 µm filter with local normal offset compensation for inspection, with
+  0.8 and 1.8 µm alternatives. See the executed and validated notebook
+  `notebooks/bcat/37_smooth_apical_surface_and_area.ipynb` and per-organoid
+  `exports/bcat_area/day4p5_A06_*/{apical_smooth.ply,surfaces.npz,patches.csv,summary.csv}`.
+  All three lumen meshes are closed and connected with the same face and
+  vertex IDs. Containment, nonincident collisions, orientation, repaired path
+  clearance and mask distances were checked. Total apical area fell by
+  0.31–0.82%, basal area by 0.02–0.03% in the matched control. At fixed
+  face ownership 55 of 2,028 usable apical patches changed by over 5%.
+  Keep 105 sensitivity flags including alternate transfers for future area
+  comparison. Tested all widget modes on all surfaces, checked the exported
+  meshes and passed 64 targeted tests. No active runs. The visual comparison
+  transports Bcat by vertex ID. Previous projections and fits remain intact.
+  Next evaluate tracking on the new geometry before fitting or measuring
+  paired cell areas.
+
+- 2026-12-17 · Refit after the Bcat resolution and lumen geometry studies.
+  New runner `scripts/run_bcat_refit.py` and separate `exports/bcat_refit/`
+  intermediates. Reprojected the TIFF on all three smoothed apical meshes,
+  retraced the registered nuclei and checked endpoints. Five initializers
+  per side, dense shared-edge fitting and two basal assignment trials.
+  Open-seed trial through stage 20 has 1/27/13 ordinary unmatched nuclei
+  versus 3/29/15 in the checked curvature study. Vacancies are mixed.
+  Active work includes the second assignment trial, folded apical neck
+  checks, layer and tissue review, final profile optimization and notebook
+  38. Recheck geometry, containment and tests before recommending a fit.
+
+- 2026-12-17 · Completed and executed
+  `notebooks/bcat/38_dense_bcat_refit_and_assignment.ipynb`. Details and
+  reproduction in `notebooks/bcat/REFIT_STUDY.md`. Both basal trials and
+  both apical split policies reached tissue review. Recommended paths are
+  in `exports/bcat_refit/day4p5_A06_*/selection_auto.json`. Read
+  `comparison.csv`, `audit.csv`, `assignment_changes.csv` and
+  `sensitivity.csv` at that export root. Per-specimen automatic registration
+  was enabled for this study. No synthetic nuclei or deletions. Basal
+  matches 2153 → 2160, vacancies 93 → 79, multiply occupied 174 → 168.
+  The stricter apical rule left the basal results unchanged and 37 apical
+  projections unresolved. Retain the A06_31 saddle caveat and the previous
+  network refit control. A06_61 has five more vacant patches. Passed 173
+  targeted pytest tests with two skips and three subtests. The 17 kernel
+  unittest checks including the accelerated code passed. Validated physical
+  segments and endpoints, IDs, assignment and layer consistency, and all
+  viewer stages on all six surfaces. No active runs. Next inspect the lost
+  assignments and compare alternative local connectivity on saddles before
+  attempting paired cell area measurements.

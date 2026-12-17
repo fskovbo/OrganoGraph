@@ -29,9 +29,9 @@ def measure(name, rec):
         return (*[pd.read_csv(f) for f in files],dict(z),folder)
 
 
-def one(name,mode='off',offset=None,*,checks=0):
+def one(name,mode='off',offset=None,*,checks=0,basal_info=None,apical_source=None):
     decision = source.register(name,mode,offset)
-    stages,_,origin = source.one(name,decision)
+    stages,_,origin = source.one(name,decision,basal_info=basal_info,apical_source=apical_source)
     before,rec = stages[0],stages[-1]
     h,m,a,paths,d = measure(name,rec)
     profile = dict(registration=decision.metadata(),original=str(origin),evidence=str(d),

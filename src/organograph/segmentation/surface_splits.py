@@ -15,7 +15,7 @@ def restore_apical(rec):
     mesh = SimpleNamespace(v=rec['sample_xyz']*scale, f=rec['sample_faces'])
     geom = poly.SurfaceGeometry(ap.bcat.SurfaceGraph(mesh))
     quality = np.isfinite(rec['evidence']).astype(float)
-    net = poly.PolygonNetwork(geom, rec['evidence'], quality, ap.POLYGONS)
+    net = poly.PolygonNetwork(geom, rec.get('refined_evidence',rec['evidence']), quality, ap.POLYGONS)
     cycles = json.loads((rec['folder']/'cycles.json').read_text())
     net.cells = {int(c):tuple(a) for c,a in cycles.items()}
     net.xyz = dict(zip(rec['corner_ids'], rec['corners']*scale))
@@ -87,6 +87,22 @@ def _support(stats, ratio, aspect):
     return 'Insufficient evidence'
 
 
+def confirmed_divider(chart, ends, bands):
+    """Check the central part of a chord in both unsharpened depth halves."""
+    a,b = (np.asarray(ends)-chart.origin)@chart.basis
+    axis = b-a
+    flank = poly._unit(np.array([-axis[1],axis[0]]))*ap.UNITS_PER_UM*.65
+    line = a+np.linspace(.15,.85,15)[:,None]*axis
+    sample = (line[:,None]+np.array([0.,-1.,1.])[:,None]*flank).reshape(-1,2)
+    for band in bands:
+        x = chart.sample(sample,band).reshape(-1,3)
+        rise = x[:,0]-x[:,1:].mean(1)
+        ok = np.isfinite(rise)
+        if ok.mean()<.8 or (rise>.02).mean()<.35 or np.clip(rise[ok],-.15,.35).mean()<.012:
+            return False
+    return True
+
+
 def refine_apical(rec, pairs):
     """Revisit all crowded polygons, including children. The ID list is never an input."""
     net = restore_apical(rec)
@@ -131,6 +147,10 @@ def refine_apical(rec, pairs):
                 if not rank:
                     row.update(ridge=stats['ridge'], separation=stats['separation'], reason=reason)
                 if reason in ('Close endpoints', 'Insufficient evidence'):
+                    continue
+                if 'split_bands' in rec and (not stats['supported'] or
+                         not confirmed_divider(region.chart,args[2],rec['split_bands'])):
+                    row['reason'] = 'Insufficient depth support'
                     continue
                 try:
                     trial, child, mask, pair, wall = divide(net, c, args, positions, owner, area, params)

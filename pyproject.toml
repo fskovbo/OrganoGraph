@@ -14,6 +14,7 @@ dependencies = []
 [project.optional-dependencies]
 organoid-morphology = ["triangle==20250106"]
 fluorescence = ["tifffile", "matplotlib", "ipywidgets", "plotly", "anywidget"]
+bcat-signal = ["numba"]
 surface-unwrapping = ["xatlas==0.0.11"]
 
 [tool.setuptools]

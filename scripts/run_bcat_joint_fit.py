@@ -89,6 +89,9 @@ def restore(path, partition_file, mesh):
         obj=json.loads(str(f['meta']))
         geom=polygons.SurfaceGeometry(bcat.SurfaceGraph(mesh))
         net=polygons.PolygonNetwork(geom,field['evidence'],field['quality'],polygons.PolygonParameters(**obj['parameters']))
+        if 'refined_file' in field:
+            from organograph.segmentation.refined_evidence import RefinedEvidence
+            net.evidence = RefinedEvidence.load(geom.surface.f,str(field['refined_file']))
         net.cells={int(c):tuple(t) for c,t in obj['cells'].items()}
         net.source_cells={int(c):tuple(t) for c,t in obj['sources'].items()}
         net.area_targets={int(c):a for c,a in obj['targets'].items()}
@@ -102,7 +105,11 @@ def restore(path, partition_file, mesh):
         for key,(origin,normal) in obj['charts'].items():
             e=tuple(map(int,key.split(',')))
             radius=.75*np.linalg.norm(net.xyz[e[0]]-net.xyz[e[1]])+4.
-            net.edge_charts[e]=geom.chart(np.array(origin),radius,np.array(normal))
+            try:
+                net.edge_charts[e]=geom.chart(np.array(origin),radius,np.array(normal))
+            except polygons.ChartError:
+                # The larger restore margin can include a second fold at a neck.
+                net.edge_charts[e]=geom.chart(np.array(origin),radius-1.,np.array(normal))
     return net
 
 

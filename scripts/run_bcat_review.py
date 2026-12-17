@@ -42,7 +42,8 @@ def run_one(info, max_shift_um=5., force=False):
     scores = [fit.checkpoint(folder, 19, model, index, ev, matched, locked, contrast, edited)]
 
     moves, proposals = joint_review.vacancy_moves(
-        model, index, owner, matched.positions(ev), matched.owner, ev.flag, max_shift_um, contrast=contrast)
+        model, index, owner, matched.positions(ev), matched.owner, ev.flag, max_shift_um,
+        contrast=model.evidence if hasattr(model.evidence,'sample_chart') else contrast)
     final, extended = joint_review.apply_moves(matched, ev, cloud, moves)
     scores.append(fit.checkpoint(folder, 20, model, index, extended, final, locked, contrast))
     endpoints = pd.read_csv(folder/'20_nuclei.csv')

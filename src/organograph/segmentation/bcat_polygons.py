@@ -146,6 +146,8 @@ class LocalChart:
         return xyz
 
     def sample(self, xy, values):
+        if hasattr(values, 'sample_chart'):
+            return values.sample_chart(self, xy)
         faces,weights=self.barycentric(xy); result=np.full(len(faces),np.nan)
         valid=faces>=0
         result[valid]=np.sum(weights[valid]*values[self.vertex_ids[self.triangles[faces[valid]]]],axis=1)
@@ -215,6 +217,7 @@ class PolygonNetwork:
         self.xyz={}; self.anchors={}; self.coordinates={}; self.node_charts={}; self.node_limits={}
         self.cells={}; self.cell_normals={}; self.edge_charts={}; self.new_edges=set(); self.source_cells={}
         self.omitted=[];self.saved_curves={};self.area_targets={}
+        self.shape_metric=None
 
     def clone(self):
         result=copy(self)
@@ -307,10 +310,24 @@ class PolygonNetwork:
         if np.any(lengths<1e-5): return dict(cost=np.inf,area=area,sides=len(cycle),valid=False)
         cosine=np.sum(incoming*outgoing,axis=1)/(lengths*np.linalg.norm(outgoing,axis=1))
         turns=np.degrees(np.arccos(np.clip(cosine,-1,1)))
+        # A local metric affects regularization, never the reported measurements.
+        physical_q=float(lengths.sum()/np.sqrt(area))
+        min_turn=float(turns.min())
+        minimum=self.p.min_area_um2
+        if self.shape_metric is not None:
+            transform,scale=self.shape_metric(self,cell)
+            minimum*=scale
+            if transform is not None:
+                uv=uv@transform
+                incoming=incoming@transform
+                outgoing=outgoing@transform
+                lengths=np.linalg.norm(incoming,axis=1)
+                cosine=np.sum(incoming*outgoing,axis=1)/(lengths*np.linalg.norm(outgoing,axis=1))
+                turns=np.degrees(np.arccos(np.clip(cosine,-1,1)))
         side=max(self.p.min_sides-len(cycle),0)**2+max(len(cycle)-self.p.max_sides,0)**2
         # Avoid making artificial sides by inserting nearly collinear corners.
         angle=float(np.sum((np.maximum(15-turns,0)/15)**2+(np.maximum(turns-150,0)/30)**2))
-        size=max(self.p.min_area_um2/max(area,1e-9)-1,0)**2+max(area/self.p.max_area_um2-1,0)**2
+        size=max(minimum/max(area,1e-9)-1,0)**2+max(area/self.p.max_area_um2-1,0)**2
         cost=self.p.side_penalty*side+self.p.area_penalty*size+self.p.angle_penalty*angle
         # Use the same tangent chart for perimeter and area. This is a soft
         # shape prior, not a measurement of surface area on a folded mesh.
@@ -324,7 +341,7 @@ class PolygonNetwork:
                 1.8*max(q-3.78,0.)**2 + .75*max(aspect-1.42,0.)**2
                 +1.8*np.log(area/target)**2 + .11*np.sum(((signed-60.)/40.)**2))
         return dict(cost=float(cost),area=float(area),sides=len(cycle),valid=True,
-                    min_turn_deg=float(turns.min()),shape_index=q)
+                    min_turn_deg=min_turn,shape_index=physical_q)
 
     def anchor_cost(self,k):
         return self.p.corner_anchor_penalty*float(np.sum(self.coordinates[k]**2))/self.node_limits[k]**2

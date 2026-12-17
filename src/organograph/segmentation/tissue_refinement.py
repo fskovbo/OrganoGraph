@@ -270,8 +270,13 @@ def _variant(q,paths,key):
     base.p = replace(base.p,geometry_weight=base.p.geometry_weight*weight)
     if trim:
         diff = paths['shifts'][int(trim>0)]
-        base.evidence = (base.evidence+diff).clip(0,1)
-        base.basal_excess = base.basal_excess+diff
+        if hasattr(base.evidence,'sample_chart'):
+            from .refined_evidence import PerturbedEvidence
+            base.evidence = PerturbedEvidence(base.evidence,diff,True)
+            base.basal_excess = PerturbedEvidence(base.basal_excess,diff,False)
+        else:
+            base.evidence = (base.evidence+diff).clip(0,1)
+            base.basal_excess = base.basal_excess+diff
     # Linearized projection of a small translation into the local tangent planes.
     normals = np.array([base.cell_normals[k] if k in base.cells else np.zeros(3) for k in q.owner])
     xyz = q.xyz.copy()

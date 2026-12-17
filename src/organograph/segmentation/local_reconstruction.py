@@ -29,6 +29,10 @@ def restore(record):
         net = volume.restore(record['basal'], z['evidence'], z['quality'])
         # Preserve thin peaks that disappear when smoothing the watershed field.
         net.basal_excess = z['normalized_excess']
+        if 'refined_file' in z:
+            from .refined_evidence import RefinedEvidence
+            net.basal_excess = RefinedEvidence.load(net.geometry.surface.f,str(z['refined_file']),clip=False)
+            net.evidence = RefinedEvidence.load(net.geometry.surface.f,str(z['refined_file']))
     net.p = replace(net.p, geometry_weight=.9, side_penalty=1.6, area_penalty=1.,
                     angle_penalty=.4, min_area_um2=10., max_area_um2=500.)
     return net

@@ -211,11 +211,14 @@ def fit_cost(assignment,ev,p):
     return cost
 
 
-def validate_geometry(net):
+def validate_geometry(net, *, boundary=frozenset()):
     if any(not net.cell_shape(c)['valid'] for c in net.cells):
         raise poly.ChartError('Invalid cell cycle')
     directed={(a,b) for cycle in net.cells.values() for a,b in zip(cycle,cycle[1:]+cycle[:1])}
     for e,cells in net.edges().items():
+        if e in boundary and len(cells)==1:
+            net.edge_line(e)
+            continue
         if len(set(cells))!=2 or len(cells)!=2 or e not in directed or e[::-1] not in directed:
             raise poly.ChartError('Nonmanifold or unoriented shared edge')
         net.edge_line(e)

@@ -63,11 +63,11 @@ def _stage(base,folder):
     return dict(base,basal=b,apical=apical)
 
 
-def one(name, decision, params=local.Parameters(), *, tests=0, seed=103):
+def one(name, decision, params=local.Parameters(), *, tests=0, seed=103, basal_info=None, apical_source=None):
     """Reuse image-derived inputs, rerun nucleus-dependent fits for each coordinate frame."""
     reg = decision.registration
     print(name,decision.mode,reg.label,'·',decision.reason,flush=True)
-    ref = previous.surfaces.primary(name,reg)
+    ref = previous.surfaces.primary(name,reg,basal_info=basal_info,apical_source=apical_source)
     base = previous.review_record(name,ref,previous.Review(True,True))
     profile = dict(calibration=decision.metadata(),params=asdict(params),
                    source=str(base['basal']['folder']), primary=previous.settings(reg,base['config']))

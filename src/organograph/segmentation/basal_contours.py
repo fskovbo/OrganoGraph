@@ -141,7 +141,7 @@ def coherent_targets(data, p):
     return dict(data,pos=np.vstack(pos),weight=np.vstack(weight))
 
 
-def align(net, field, p=Search(), *, iterations=2):
+def align(net, field, p=Search(), *, iterations=2, boundary=frozenset()):
     """Robust shared-corner motion followed by finer sub-sample centering."""
     if net.saved_curves:
         raise ValueError('Align the straight network before bending')
@@ -154,7 +154,7 @@ def align(net, field, p=Search(), *, iterations=2):
         else:
             data = ma.profiles(net,field,opt)
         ids, delta = ma.motion(net,data,opt)
-        net = ma.apply_motion(net,ids,delta,limit=2.65,guard=guard)
+        net = ma.apply_motion(net,ids,delta,limit=2.65,guard=guard,boundary=boundary)
         yield net
 
 
@@ -194,7 +194,7 @@ def arc(net, key, mid, skew):
     return np.concatenate(seg),np.concatenate(faces)
 
 
-def bend(net, data, p=Search(), *, minimum=0.):
+def bend(net, data, p=Search(), *, minimum=0., boundary=frozenset()):
     """Store each curve once, clipped to real mesh faces, with local conflict rollback."""
     if net.saved_curves or list(net.edges())!=list(map(tuple,data['edges'])):
         raise ValueError('Bend the same straight network used for strip sampling')
@@ -202,6 +202,8 @@ def bend(net, data, p=Search(), *, minimum=0.):
     log = {}
     for i,mid,skew,gain in choose_arcs(data,p):
         key = tuple(data['edges'][i])
+        if key in boundary:
+            continue
         try:
             trial.saved_curves[key] = arc(net,key,mid,skew)
         except poly.ChartError:
@@ -218,7 +220,7 @@ def bend(net, data, p=Search(), *, minimum=0.):
             break
         for e in undo:
             del trial.saved_curves[e],log[e]
-    joint_fit.validate_geometry(trial)
+    joint_fit.validate_geometry(trial,boundary=boundary)
     joint_fit.validated_index(trial)
     return trial,list(log.values())
 
@@ -326,13 +328,16 @@ def _energy(net, cells, edges, field):
 
 
 def repartition(net, field, *, gain=.65, max_support=.47, balanced=True, allow_merge=False,
-                trace=None):
+                trace=None, boundary=frozenset()):
     """Re-cut adjacent pairs without a nucleus term. Keep the outside ring fixed."""
     from .joint_topology import cycle_edges
     from .nucleus_assignment import PatchRegion
 
+    rim = {k for e in boundary for k in e}
     def weak():
-        for edge in net.edges():
+        for edge,owners in net.edges().items():
+            if any(not rim.isdisjoint(net.cells[c]) for c in owners):
+                continue
             length, score, coverage = _wall(net,edge,field)
             if trace is not None:
                 reason = 'short side' if length<=2.25 else 'existing support'
@@ -405,28 +410,33 @@ def repartition(net, field, *, gain=.65, max_support=.47, balanced=True, allow_m
             locked.update(cells)
             log.append(dict(a=pair[0],b=pair[1],gain=best,kind=change['kind'],
                             parent=parent,child=change['cell_b']))
-    joint_fit.validate_geometry(current)
+    joint_fit.validate_geometry(current,boundary=boundary)
     joint_fit.validated_index(current)
     return current,log
 
 
-def resolve_size(net, field, *, min_support=.50, revisit=False, trace=None):
+def resolve_size(net, field, *, min_support=.50, revisit=False, trace=None, boundary=frozenset()):
     """Review small fragments and interior ridges with perimeter and area controls."""
     from .joint_topology import cycle_edges
     from .nucleus_assignment import PatchRegion
 
     edits = []
     current = net
+    rim = {k for e in boundary for k in e}
     areas = {c:net.cell_shape(c)['area'] for c in net.cells}
     typical = {c:np.median([areas[d] for e in cycle_edges(cycle)
                             for d in net.edges()[e] if d!=c]) for c,cycle in net.cells.items()}
     for c in sorted(areas,key=areas.get):
+        if not rim.isdisjoint(net.cells[c]):
+            continue
         if revisit or c not in current.cells or areas[c]>=.43*typical[c] or len(current.cells[c])>5:
             continue
         best = -.35
         accepted = None
         for e in cycle_edges(current.cells[c]):
             a,b = current.edges()[e]
+            if not rim.isdisjoint(current.cells[a]+current.cells[b]):
+                continue
             if b==c:
                 a,b = b,a
             if len(current.cells[a])+len(current.cells[b])>12:
@@ -457,7 +467,7 @@ def resolve_size(net, field, *, min_support=.50, revisit=False, trace=None):
         state = None
         if trace is not None:
             trace[c] = state = dict(reason='changed by earlier edit', tested=0, best=-np.inf)
-        if c not in current.cells or current.cells[c]!=net.cells[c]:
+        if not rim.isdisjoint(net.cells[c]) or c not in current.cells or current.cells[c]!=net.cells[c]:
             continue
         if areas[c]<(.72 if revisit else 1.16)*typical[c] and len(current.cells[c])<7:
             if state is not None:
@@ -506,7 +516,7 @@ def resolve_size(net, field, *, min_support=.50, revisit=False, trace=None):
                 state['reason'] = 'split'
             edits.append(dict(kind='split',a=c,b=child,gain=best,length=length,
                               strength=strength,coverage=coverage))
-    joint_fit.validate_geometry(current)
+    joint_fit.validate_geometry(current,boundary=boundary)
     joint_fit.validated_index(current)
     return current, edits
 
@@ -548,7 +558,7 @@ def open_angles(net, ids, delta, minimum):
     return step
 
 
-def polish(net, field, *, minimum=54.):
+def polish(net, field, *, minimum=54., boundary=frozenset()):
     """Recenter the modified dividers and discourage near-tangencies at junctions."""
     guard = ma.PreserveOwners(net,np.empty((0,3)),np.empty(0,int),min_edge=.75,project=True)
     opt = ma.Parameters(anchor=.065,coupling=.04,compactness=.47,brace=.55,huber=.54,
@@ -558,7 +568,7 @@ def polish(net, field, *, minimum=54.):
                 else ma.profiles(net,field,opt))
         ids,delta = ma.motion(net,data,opt)
         delta = open_angles(net,ids,delta,minimum)
-        net = ma.apply_motion(net,ids,delta,limit=3.,guard=guard)
+        net = ma.apply_motion(net,ids,delta,limit=3.,guard=guard,boundary=boundary)
         yield net
 
 
@@ -582,13 +592,16 @@ def _acute_bends(net,trial,minimum):
     return bad
 
 
-def exchange(net, field, *, gain=.65):
+def exchange(net, field, *, gain=.65, boundary=frozenset()):
     """Test a four-cell T1 neighbor swap around weak shared sides."""
     from .joint_topology import t1, cycle_edges
     from .nucleus_assignment import PatchRegion
 
+    rim = {k for e in boundary for k in e}
     def weak():
-        for edge in net.edges():
+        for edge,owners in net.edges().items():
+            if any(not rim.isdisjoint(net.cells[c]) for c in owners):
+                continue
             length, score, coverage = _wall(net,edge,field)
             if length<10 and score<.35 and coverage<.48:
                 yield length*(.48-score),edge
@@ -624,7 +637,7 @@ def exchange(net, field, *, gain=.65):
         log.append(dict(a=a,b=b,new_a=i,new_b=j,gain=change))
         locked.update(cells)
         current = trial
-    joint_fit.validate_geometry(current)
+    joint_fit.validate_geometry(current,boundary=boundary)
     joint_fit.validated_index(current)
     return current,log
 
@@ -636,14 +649,17 @@ def refit_ends(net, edge):
     return trial
 
 
-def relax_dividers(net, field):
+def relax_dividers(net, field, *, boundary=frozenset()):
     """Local endpoint search for inferred walls, with the surrounding ring fixed."""
     from .joint_topology import cycle_edges
     from .nucleus_assignment import PatchRegion
 
     current = net
     log = []
+    rim = {k for e in boundary for k in e}
     for edge in sorted(net.new_edges & net.edges().keys()):
+        if not rim.isdisjoint(edge):
+            continue
         cells = {c for c,ring in net.cells.items() if set(edge).intersection(ring)}
         walls = {e for c in cells for e in cycle_edges(net.cells[c])}
         moved = {e for e in walls if set(e)&set(edge)}
@@ -667,7 +683,6 @@ def relax_dividers(net, field):
             continue
         log.append(dict(i=edge[0],j=edge[1],gain=gain))
         current = trial
-    joint_fit.validate_geometry(current)
+    joint_fit.validate_geometry(current,boundary=boundary)
     joint_fit.validated_index(current)
     return current,log
-

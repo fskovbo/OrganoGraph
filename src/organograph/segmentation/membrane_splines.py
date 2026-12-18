@@ -148,10 +148,11 @@ class Splines:
         return minimize(lambda x:self.objective(x,**kwargs),x0,method='L-BFGS-B',jac=True,
                         bounds=[(-limit,limit)]*len(x0),options=dict(maxiter=steps,ftol=1.e-9))
 
-    def lift(self,delta):
+    def lift(self,delta,*,boundary=frozenset(),unlocated=frozenset()):
         """Real mesh lift with iterative rollback of invalid or intersecting sides."""
         nodes = self.nodes(delta)
-        frozen = set()
+        frozen = {k for e in boundary for k in e}
+        frozen.update(k for c in unlocated for k in self.net.cells[c])
         trial = self.net.clone()
         for k,i in self.shared.items():
             chart = trial.node_charts[k]
@@ -197,7 +198,10 @@ class Splines:
                         bad.update(ring)
             changed = bad-frozen
             frozen.update(bad)
-        joint_fit.validate_geometry(trial)
-        joint_fit.validated_index(trial)
+        joint_fit.validate_geometry(trial,boundary=boundary)
+        if unlocated:
+            if joint_fit.PatchIndex(trial).errors.keys()-set(unlocated):
+                raise poly.ChartError('Alignment introduced an ambiguous patch')
+        else:
+            joint_fit.validated_index(trial)
         return trial,frozen
-

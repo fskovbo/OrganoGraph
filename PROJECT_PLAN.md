@@ -2812,3 +2812,141 @@ without applying Voronoi fallback during this development phase.
   Next inspect A06_31 947, 692, 649/621 and 924 and compare the sensitive
   second review to `regular` before advancing downstream assignment.
   Notebook 38 retains the previous full assignment workflow.
+
+- 2026-12-17 · Active persistent goal for final Bcat assignment, numerical
+  optimization and 3D cells. User approved use of deeper layer exclusions
+  with full provenance and artificial nuclei only after neighbor shuffles,
+  local subdivisions and evidence-based merges. Final cells must keep basal
+  connectivity and degree to the lumen. Independent apical fits serve as
+  image evidence. Work in `exports/bcat_cells/day4p5_A06_*/`. Initial
+  `scripts/run_cell_apical.py guard` and `scripts/run_cell_assignment.py all`
+  are running serially by specimen. The eight motion controls under
+  `assignment/sweep/` and the registration audit are complete. All eight
+  likely pairs have distinct ordered depths. Prior source data is untouched.
+  Next evaluate assignment and apical controls, optimize the slow steps,
+  build the shared 3D map and wall models and validate the notebook views.
+  Working notes under `notebooks/bcat/CELL_RECONSTRUCTION.md`.
+
+- 2026-12-17 · Final cell work in progress. Completed controls in
+  `exports/bcat_cells/day4p5_A06_*/{apical,assignment,benchmark,map}`.
+  Notebook 40 basal replay is bitwise identical on all specimens and dense
+  volume sampling matches the vectorized reference. The balanced snapshot
+  in `final/{audit,nuclei,patches}.csv` has 2,153 measured and 109 synthetic
+  basal endpoints for 2,262 patches. All eight deeper partners excluded,
+  all eight basal partners retained. See CELL_RECONSTRUCTION.md for review
+  notes. Spherical map calibration finished for four guide strengths.
+  Exact shared cuts and area conservation passed a pilot on each organoid.
+  Apical flex and firm spline controls running. Next evaluate and improve
+  common map, fit and check ruled and curved walls, estimate 3D synthetic
+  positions, test and create notebooks. Keep earlier data unchanged.
+
+
+- 2026-12-17 · All three cell reconstructions exported under
+  `exports/bcat_cells/day4p5_A06_*/reconstruction` using map `strong_fit12`
+  and wall setting `local`. Checked each mesh with CGAL and oriented closure,
+  positive volumes, shell conservation and per-nucleus winding numbers.
+  2,262 closed cells. 79 measured points outside their assigned volume,
+  all synthetic points inside. Original data and all trial results retained.
+  Surface and 3D widget smoke checks passed in SphericalHarmonics. Inspected
+  successes and failures in all three. No active runs. Next test an extra
+  through-volume registration control, finish notebooks, tests, speed checks
+  and documentation. Current log in notebooks/bcat/CELL_RECONSTRUCTION.md.
+
+- 2026-12-17 · Extended the registration tests to include raw cross sections,
+  shape regularization and reciprocal apical edge matches. Chose `linked10`
+  with locally checked walls over the earlier `strong_fit12` reference.
+  Kept the latter as `reconstruction_strong_fit12_local/`. Final CGAL
+  checks passed, including a self-fold in A06_61 after a small twist.
+  Compared 11 maps for sensitivity. Notebook 41 executed. Notebook 42
+  ready for final verification. A clean replay on all three organoids is
+  running in `exports/bcat_cells_replay` via `scripts/run_cell_pipeline.py`.
+  Next compare outputs, inspect the new cutouts and finish the log.
+
+- 2026-12-17 · Final Bcat cell reconstruction study complete. Start at
+  `notebooks/bcat/41_apical_contours_and_final_assignment.ipynb` and
+  `42_shared_3d_cells.ipynb` with `CELL_RECONSTRUCTION.md` in the same folder.
+  Both executed, widget controls exercised in Python. Selected `balanced`,
+  `flexible`, `linked10` and `local` for all three specimens. Outputs in
+  `exports/bcat_cells/day4p5_A06_*/reconstruction/`. Independent replay in
+  `exports/bcat_cells_replay/` matches exactly after updating two early
+  controls and applying wedge opening before twist correction. Use
+  `scripts/run_cell_pipeline.py` and `scripts/benchmark_cell_fit.py verify`.
+  296 targeted tests passed, two optional skips both passed with Numba.
+  All ten new geometry and assignment tests passed in SphericalHarmonics.
+  2,262 closed volumes with one active ID each. 109 synthetic, 193 excluded,
+  79 measured outside own volume. Review flags on 491 heights and 1,471
+  areas. No active runs. Next scientific check is independent inspection of
+  crypt compression and area sensitivity before relying on area ratios.
+  This study does not change any original lineage table or learning input.
+
+- 2026-12-18 · Updated Bcat assignment policy at the user's request.
+  Only connected groups of ≥3 vacant patches in the upper Z quartile
+  qualify for imputation. Other vacancies join measured neighbors based
+  on separator evidence. All 2,346 measured records retain their positions
+  and assignment history. 64 synthetic positions remain after 45 mergers.
+  11 strong-side removals are flagged. The 2,217 rebuilt cells have closed
+  geometry and zero detected intersections. 79 measured points are outside
+  their 3D cells. See `exports/bcat_cells_clustered/day4p5_A06_*/` and
+  `notebooks/bcat/43_clustered_vacancies_and_apical_comparison.ipynb`.
+  Earlier studies remain intact. Notebook executed and stage switches tested.
+  Repeated finalization matched exactly. Verified neighbor contraction and
+  area conservation for each union. 239 targeted tests passed and the two
+  optional skips passed separately in SphericalHarmonics, as did all 12
+  reconstruction tests. No active runs. The apical comparison shows both
+  adjacency conflicts and misplaced edges. The next suggested experiment
+  is direct motion of apical edges with the graph held fixed, before any
+  relaxation of topology. See `notebooks/bcat/CELL_RECONSTRUCTION.md`.
+  No changes to learning inputs or original lineage records.
+
+- 2026-12-18 · Revisited basal B1175 and built the independent apical
+  correspondence study requested by the user. Protecting narrow, strongly
+  supported joins separates A06_31 B1175 (6363) and vacant B1309 without
+  inventing an isolated nucleus. The 2,218 basal polygons keep the existing
+  2,153 measured and 64 imputed assignments. Earlier 3D cells remain intact.
+  Notebook 44 compares four apical fields, the basal contour sequence, the
+  shape and signal screen, progressive one-to-one matching, fixed contacts
+  versus flexible contacts and regular-first basal guidance of open areas.
+  In the recommended flexible view, 1,367 direct matches and 709 guided
+  estimates leave 142 basal polygons without area and 79 accepted apical
+  polygons without a secure identity. The provisional comparison gives all
+  1,446 accepted polygons an ID. Of the 79 extra pairs, 60 have zero
+  sampled overlap. Keep those identities separate for review.
+  See `exports/bcat_apical_match/day4p5_A06_*/`,
+  `notebooks/bcat/44_apical_polygons_and_matching.ipynb` and
+  `notebooks/bcat/APICAL_MATCHING.md`. The latter includes the replay command
+  and results from each experiment. All three specimens passed area,
+  connectivity, Euler characteristic, fixed graph and locked outline checks.
+  Targeted tests passed (246 plus six subtests, two optional skips separately
+  passed in SphericalHarmonics). Notebook executed and viewer controls tested.
+  No active runs. Next review large center disagreements and changed contacts
+  against lateral evidence before any 3D reconstruction with changing neighbors.
+  No changes to learning inputs or original lineage records.
+
+- 2026-12-18 · User selected the notebook 44 flexible outlines. Investigate
+  cell layers and early endings before changing assignments. No assignments,
+  polygons, lineage or heights changed. Registered TIFF tracking is complete
+  for 2,346 measured nuclei in all three specimens. Raw profiles, opposing
+  wall tracks, two shifted scans of the tissue, wide alternative routes and
+  candidate interfaces are in `exports/bcat_interior/day4p5_A06_*/`. Initial
+  held-out center contrast improved on each specimen. There are 311 accepted
+  apical polygons with multiple projected positions and 179 pass the stricter
+  review screen. Next verify flags and build the inspection notebook.
+
+- 2026-12-18 · Completed the interior Bcat evidence study using flexible
+  apical polygons. [Notebook 45](notebooks/bcat/45_interior_bcat_and_layer_evidence.ipynb)
+  and [the research log](notebooks/bcat/INTERIOR_BCAT.md) document the
+  tracking controls, raw sections and reproduction command. See
+  `exports/bcat_interior/flagged_nuclei.csv` for 68 IDs. There are 22
+  possible layer pairs involving 43 nuclei, two other regional sheet
+  crossings and 23 possible early endings. Five stronger pairs retained
+  that status in the stricter run. Of 179 priority polygons, 6 contain
+  a newly flagged nucleus and 17 show a persistent lateral divider close
+  to the apical side. Do not equate crowding with an anatomical layer.
+  Preserved all basal assignments, identities, exclusion records, original
+  images and previous reconstructions. The 254 targeted tests and six
+  subtests passed. The two optional skips passed separately with Numba.
+  Checked all measured IDs and registration, all 21 sheet viewer groups,
+  notebook execution and an independent fresh replay of all specimen
+  tables and numerical arrays. No active runs. Next review the five stronger
+  pairs, A06_61 A116 and taper examples before deciding, with the user,
+  how to handle these cases during assignment.

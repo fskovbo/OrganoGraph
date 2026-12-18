@@ -497,11 +497,21 @@ def merge_proposal(network,edge):
     trial.cells[a]=tuple(loop);del trial.cells[b];trial.cell_normals.pop(b)
     trial.area_targets.pop(b,None)
     trial.source_cells[a]=tuple(sorted(set(trial.source_cells[a]+trial.source_cells.pop(b))))
-    graph=defaultdict(set)
-    for u,v in trial.edges():graph[u].add(v);graph[v].add(u)
+    # Only the endpoints lose a neighbor. Inspect their incident cycles
+    # directly instead of rebuilding the entire graph for each proposal.
+    graph={k:set() for k in edge}
+    affected=[]
+    for cell,cycle in trial.cells.items():
+        if edge[0] not in cycle and edge[1] not in cycle:
+            continue
+        affected.append(cell)
+        for k in edge:
+            if k in cycle:
+                i=cycle.index(k)
+                graph[k].update((cycle[i-1],cycle[(i+1)%len(cycle)]))
     removed=[k for k in edge if len(graph[k])==2]
-    for cell,cycle in list(trial.cells.items()):
-        updated=tuple(k for k in cycle if k not in removed)
+    for cell in affected:
+        updated=tuple(k for k in trial.cells[cell] if k not in removed)
         if len(updated)<3:raise ValueError('Merge collapses a neighbouring polygon')
         trial.cells[cell]=updated
     return trial,dict(kind='merge',cell_a=a,cell_b=b,new_corners=[],new_edge=None)

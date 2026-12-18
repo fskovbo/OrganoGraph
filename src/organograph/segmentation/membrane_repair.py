@@ -13,8 +13,9 @@ from .joint_topology import cycle_edges
 from .nucleus_assignment import PatchRegion, _edge_sites, _subdivide_curve
 
 try:
-    from numba import njit
+    from numba import njit, prange
 except ImportError:
+    prange = range
     def njit(**kwargs):
         return lambda f:f
 
@@ -57,11 +58,11 @@ def _response(a,b,c):
     return min(.85,evidence), 1. if hit else 0.
 
 
-@njit(cache=True)
+@njit(cache=True,parallel=True)
 def _scan(image, low, pixel, uv, pairs, nuclei, confidence, flank):
     """For each chord try a fan of modest arcs. Score the interior and both halves."""
     out = np.zeros((len(pairs),7))
-    for k in range(len(pairs)):
+    for k in prange(len(pairs)):
         i,j = pairs[k]
         x,y = uv[i]
         u,v = uv[j,0]-x,uv[j,1]-y
@@ -149,9 +150,9 @@ def _raster(chart, field, uv, step):
 
 class Cuts:
     """Rank membrane paths between samples of a curved, possibly merged perimeter."""
-    def __init__(self, net, cell, field, typical, votes, p, *, pair=False):
+    def __init__(self, net, cell, field, typical, votes, p, *, pair=False, region=None):
         self.cell = cell
-        self.region = region = PatchRegion(net,cell)
+        self.region = region = region or PatchRegion(net,cell)
         ring = net.cells[cell]
         xyz,uv,owners,idx = _ring(net,cell,region.chart,p.spacing)
         self.xyz,self.owners,self.uv = xyz,owners,uv
@@ -272,7 +273,7 @@ def join(net,edge):
     return trial,a
 
 
-def wall(net,edge,field):
+def wall(net,edge,field,*,gaps=False):
     """Measure the core of the actual curve with transverse controls at 1 µm."""
     seg,_ = net.edge_line(edge)
     length = np.linalg.norm(seg[:,1]-seg[:,0],axis=1).sum()
@@ -287,7 +288,12 @@ def wall(net,edge,field):
     z = np.nan_to_num(z).clip(0,1.55)
     score,hit = np.array([_response(a,b,c) for a,b,c in zip(z[:,:3]@[.25,.5,.25],z[:,3],z[:,4])]).T
     strength = score.mean()-.11*abs(score[:9].mean()-score[9:].mean())+.125*hit.mean()
-    return dict(length=length,support=strength,covered=hit.mean(),observed=valid.mean())
+    result = dict(length=length,support=strength,covered=hit.mean(),observed=valid.mean())
+    if gaps:
+        # Count only observed breaks. A missing sample cannot be a dark gap.
+        stops = np.flatnonzero(np.r_[True, (hit>0)|~valid, True])
+        result['gap'] = (np.diff(stops).max()-1)/len(hit)
+    return result
 
 
 def _check(trial,changed):
@@ -309,8 +315,9 @@ def _typical(net):
 
 class Review:
     """A fixed evidence set and local length scale, independent of edit order."""
-    def __init__(self,net,field,points=None,*,policy=Policy()):
+    def __init__(self,net,field,points=None,*,policy=Policy(),protected=()):
         self.field,self.policy = field,policy
+        self.protected = set(protected)
         self.scale = _typical(net)
         self.points = np.empty((0,4)) if points is None else np.asarray(points,float)
         if self.points.ndim!=2 or self.points.shape[1]!=4 or not np.isfinite(self.points).all():
@@ -321,10 +328,10 @@ class Review:
         self.log = []
         self.next_id = max(net.cells)+1
 
-    def inside(self,net,c):
+    def inside(self,net,c,*,region=None):
         if not self.prior:
             return self.points[:0]
-        region = PatchRegion(net,c)
+        region = region or PatchRegion(net,c)
         near = np.linalg.norm(self.points[:,:3]-region.center,axis=1)<region.radius+.1
         points = self.points[near]
         return points[region.contains(points[:,:3])]
@@ -342,20 +349,22 @@ class Review:
     def interiors(self,net,*,depth=3):
         """Revisit both daughters so a long merged basin can contain several cuts."""
         p = self.policy
-        todo = list(net.cells)
+        todo = [c for c in net.cells if self.protected.isdisjoint(net.cells[c])]
         for level in range(depth):
             queue = []
             for c in todo:
                 typical = self.scale[c]
-                votes = self.inside(net,c)
-                row = dict(kind='split',level=level,a=c,b=-1,votes=len(votes),accepted=False)
+                row = dict(kind='split',level=level,a=c,b=-1,votes=0,accepted=False)
                 self.log.append(row)
                 try:
+                    region = PatchRegion(net,c)
+                    votes = self.inside(net,c,region=region)
+                    row['votes'] = len(votes)
                     if p.guarded and len(votes)>1:
                         from dataclasses import replace
-                        opts = Cuts(net,c,self.field,typical,votes,replace(p,spacing=.30))
+                        opts = Cuts(net,c,self.field,typical,votes,replace(p,spacing=.30),region=region)
                     else:
-                        opts = Cuts(net,c,self.field,typical,votes,p)
+                        opts = Cuts(net,c,self.field,typical,votes,p,region=region)
                 except ValueError as ex:
                     row['reason'] = str(ex)
                     continue
@@ -399,7 +408,8 @@ class Review:
     def pairs(self,net,*,level=0):
         """Compare keep, delete and re-cut while holding the exterior curves fixed."""
         p = self.policy
-        walls = {e:wall(net,e,self.field) for e in net.edges()}
+        walls = {e:wall(net,e,self.field) for e,incident in net.edges().items()
+                 if len(incident)==2 and self.protected.isdisjoint(e)}
         for edge,w in sorted(walls.items(),key=lambda x:x[1]['support']):
             if edge not in net.edges() or w['observed']<.77:
                 continue
@@ -408,6 +418,8 @@ class Review:
             if w['support']>.52 and not detour:
                 continue
             a,b = net.edges()[edge]
+            if not self.protected.isdisjoint(net.cells[a]+net.cells[b]):
+                continue
             sc = .5*(self.scale[a]+self.scale[b])
             row = dict(kind='pair',level=level,a=a,b=b,u=edge[0],v=edge[1],accepted=False,**w)
             self.log.append(row)
@@ -415,8 +427,9 @@ class Review:
                 union,c = join(net,edge)
                 if len(union.cells[c])>14:
                     raise ValueError('complex union')
-                votes = self.inside(union,c)
-                opts = Cuts(union,c,self.field,sc,votes,p,pair=True)
+                region = PatchRegion(union,c)
+                votes = self.inside(union,c,region=region)
+                opts = Cuts(union,c,self.field,sc,votes,p,pair=True,region=region)
             except ValueError as ex:
                 row['reason'] = str(ex)
                 continue

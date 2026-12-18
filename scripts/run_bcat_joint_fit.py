@@ -109,7 +109,16 @@ def restore(path, partition_file, mesh):
                 net.edge_charts[e]=geom.chart(np.array(origin),radius,np.array(normal))
             except polygons.ChartError:
                 # The larger restore margin can include a second fold at a neck.
-                net.edge_charts[e]=geom.chart(np.array(origin),radius-1.,np.array(normal))
+                for margin in (1.,1.5,2.,2.5,3.):
+                    try:
+                        chart=geom.chart(np.array(origin),radius-margin,np.array(normal))
+                        chart.line(*(net.xyz[k] for k in e))
+                    except polygons.ChartError:
+                        continue
+                    net.edge_charts[e]=chart
+                    break
+                else:
+                    raise
     return net
 
 
